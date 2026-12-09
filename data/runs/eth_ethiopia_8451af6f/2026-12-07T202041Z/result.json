@@ -1,0 +1,87 @@
+{
+  "run_id": "2026-12-07T202041Z",
+  "final": "last",
+  "final_round": 3,
+  "rounds_run": 3,
+  "stopped_early": null,
+  "allocation": {
+    "Chole": 0,
+    "Sude": 1,
+    "Amigna": 0,
+    "Robe": 2,
+    "Seru": 0,
+    "Gololcha Bale": 1,
+    "Shirka": 1,
+    "Lude Hitosa": 1,
+    "Tena": 0,
+    "Diksis": 1,
+    "Bele Gesgar": 0,
+    "Hawi Gudina\n": 3
+  },
+  "sites": [
+    4717,
+    1639,
+    2922,
+    1113,
+    3943,
+    1129,
+    2120,
+    6140,
+    7969,
+    11225
+  ],
+  "cells": [
+    399626356,
+    398589659,
+    398978500,
+    398416738,
+    399280877,
+    398416754,
+    398762376,
+    400274350,
+    400965553,
+    402607251
+  ],
+  "coverage": 326360.88,
+  "coverage_pct": 40.95637182319852,
+  "alignment": 0.8983,
+  "scores": [
+    0.7,
+    1.0,
+    1.0,
+    1.0,
+    0.7917,
+    null
+  ],
+  "greedy": {
+    "coverage": 328073.593,
+    "alignment": 0.864,
+    "scores": [
+      0.6,
+      1.0,
+      1.0,
+      1.0,
+      0.7201,
+      null
+    ]
+  },
+  "best_round": 1,
+  "repaired_rounds": [
+    1,
+    2,
+    3
+  ],
+  "rounds_placed_differently": [],
+  "retried_rounds": [
+    1,
+    2,
+    3
+  ],
+  "llm_calls": 11,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "cost_usd_estimate": 0.0,
+  "finished_at": "2026-12-07T20:20:41+00:00"
+}

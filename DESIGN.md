@@ -173,7 +173,7 @@ A restrained clerical palette: one navy, one carbon blue, and three outcome colo
 - **Carbon Blue** (carbon-blue): filled-in values. Input text, readout and key-value values, line numbers (01-05, section numbers 1-3), chip text, links, the running duration bar, the drawn-area fill on the map, the focus ring, and the "pinned" / "chosen by the LLM" stamps. Carbon Wash (carbon-wash) is its tint for hover rows, focused form boxes and secondary-button hover.
 
 ### Tertiary (outcome colours)
-- **Customs Green** (customs-green): cleared. Stamps for reuse, reused, downloaded.
+- **Customs Green** (customs-green): cleared. Stamps for reuse, reused, downloaded. On the map it also fills the new-facility pins of a planning result (the one map use, set by the team).
 - **Hold Red** (hold-red): failed or blocked. Failed stamps, field errors, blocking notes (with hold-wash fill), invalid-input borders, the keyboard-draw crosshair.
 - **Manifest Amber** (manifest-amber): warnings. Warning notes on manifest-amber-wash with a manifest-amber-rule border, and the "LLM call failed" stamp.
 
@@ -187,7 +187,7 @@ A restrained clerical palette: one navy, one carbon blue, and three outcome colo
 ### Named Rules
 **The Carbon Copy Rule.** Carbon blue means "this was filled in". Labels, headings and chrome are navy or ink-secondary; a value the user typed or the system resolved is carbon. Never use carbon for decoration.
 
-**The Stamp-Only Outcome Rule.** Green, red and amber carry outcome and nothing else. They appear in stamps, notes, field errors and the crosshair, never as fills for buttons, headers or panels.
+**The Stamp-Only Outcome Rule.** Green, red and amber carry outcome and nothing else. They appear in stamps, notes, field errors, the crosshair, a negative "vs greedy" figure (red) and the new-facility pins (green), never as fills for buttons, headers or panels.
 
 ## Typography
 
@@ -269,7 +269,7 @@ Bordered boxes with a 16px glyph and a bold title: info (hairline, carbon glyph)
 - **Tabs:** text tabs on a hairline, 500 ink-secondary at rest, selected 650 navy with a 2px navy underline.
 
 ### Map overlays
-Tool and zoom stacks are white columns with a 1px navy border docked to the map edges; the layers legend is a white ruled box top-right with a section-head title. Popups are square with a navy border and the float shadow.
+Tool and zoom stacks are white columns with a 1px navy border docked to the map edges; the layers legend is a white ruled box top-right with a section-head title. Popups are square with a navy border and the float shadow. Planning results add three marks: new facilities as customs-green pins (tip on the site, white keyline), existing facilities as the same navy diamonds, and the greedy start (round 0) as hollow ink-tertiary rings, off by default. A white ruled chip bottom-left ("Showing round N", ✕) says when a selected round replaces the final answer.
 
 ## Do's and Don'ts
 

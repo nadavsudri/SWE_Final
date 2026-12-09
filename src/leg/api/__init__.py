@@ -25,6 +25,8 @@ from leg.api import modes
 from leg.api import sources as sources_mod
 from leg.api.jobs import Job, JobManager
 from leg.api.advice import AdviceManager, set_view
+from leg.api.loop import LoopManager
+from leg.api import loop as loop_api
 from leg.api.prep import PrepJob, PrepManager
 from leg.prep import PrepParams
 from leg.api.settings import Settings
@@ -77,6 +79,13 @@ class AdviceIn(BaseModel):
     budget: int = 10
 
 
+class LoopIn(BaseModel):
+    area_id: str
+    run_id: str
+    advice_key: str
+    settings: dict = Field(default_factory=dict)
+
+
 class PrepIn(BaseModel):
     area_id: str
     pinned: dict[str, str] = Field(default_factory=dict)
@@ -95,7 +104,8 @@ class FetchIn(BaseModel):
     options: dict[str, dict] = Field(default_factory=dict)
 
 
-def create_app(settings: Settings | None = None, static_dir: Path | None = None, advice_llm=None) -> FastAPI:
+def create_app(settings: Settings | None = None, static_dir: Path | None = None, advice_llm=None,
+               loop_llm=None) -> FastAPI:
     settings = settings or Settings.from_env()
     cache = SnapshotCache(settings.root)
     borders = areas_mod.CountryBorders(settings.root)
@@ -103,6 +113,8 @@ def create_app(settings: Settings | None = None, static_dir: Path | None = None,
     level_jobs = levels_api.LevelManager(cache)
     prep_jobs = PrepManager(settings.root, settings.processed_root)
     advice_jobs = AdviceManager(settings.advice_root, settings.processed_root, advice_llm)
+    loop_jobs = LoopManager(settings.runs_root, settings.processed_root, settings.advice_root, settings.env_file,
+                            loop_llm)
     app = FastAPI(title="LEG data fetcher", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
     def key_present() -> bool:
@@ -391,6 +403,43 @@ def create_app(settings: Settings | None = None, static_dir: Path | None = None,
             raise HTTPException(409, {"errors": ["Advice is being scored; try again when it finishes."]})
         adv.recheck_dir(d)
         return set_view(d)
+
+    @app.get("/api/loop/options")
+    def loop_options():
+        return loop_api.options()
+
+    @app.post("/api/loop")
+    def start_loop(body: LoopIn):
+        if (busy := loop_jobs.busy()) is not None:
+            raise HTTPException(409, {"errors": ["A planning run is already running."], "job_id": busy.id})
+        try:
+            job = loop_jobs.create(body.area_id, body.run_id, body.advice_key, body.settings)
+        except FileNotFoundError as e:
+            raise HTTPException(404, {"errors": [str(e)]})
+        except (ValueError, TypeError, RuntimeError) as e:
+            raise HTTPException(400, {"errors": [str(e)]})
+        return {"job_id": loop_jobs.start(job).id}
+
+    @app.get("/api/loop/jobs/{job_id}")
+    def loop_status(job_id: str):
+        job = loop_jobs.jobs.get(job_id)
+        if job is None:
+            raise HTTPException(404, {"errors": ["This run is unknown: the server was restarted. Saved runs are "
+                                                 "listed at /api/loop/runs."]})
+        return job.view()
+
+    @app.get("/api/loop/runs")
+    def loop_runs(area_id: str | None = None, prep_run: str | None = None):
+        return {"runs": loop_jobs.runs(area_id, prep_run)}
+
+    @app.get("/api/loop/runs/{area_id}/{run_id}")
+    def loop_run(area_id: str, run_id: str):
+        try:
+            d = loop_jobs.run_dir(area_id, run_id)
+        except FileNotFoundError as e:
+            raise HTTPException(404, {"errors": [str(e)]})
+        busy = loop_jobs.busy()
+        return loop_api.run_view(d, running=busy is not None and busy.run_dir == d)
 
     @app.get("/api/snapshot/{area_id}/{source}/{snapshot_id}/{file}")
     def snapshot_file(area_id: str, source: str, snapshot_id: str, file: str):

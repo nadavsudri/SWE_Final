@@ -85,7 +85,7 @@ export interface AdviceItem {
   errors: string[]; warnings: string[]; sample_scores: Record<string, number>; code: string;
 }
 export interface AdviceSet {
-  key: string; file: string; created_at: string; approved_by: "auto" | "person"; approved_at: string | null; model: string;
+  key: string; file: string; created_at: string; approved_by: "auto" | "person"; approved_at: string | null; model: string; prep_run: string;
   tokens: { input: number; output: number }; sample_plans: string[]; review_md: string; items: AdviceItem[];
 }
 export interface AdviceJob {
@@ -93,6 +93,50 @@ export interface AdviceJob {
   stages: number; stage_done: number; stage_total: number; elapsed_s: number; error: string | null; key: string | null; result: AdviceSet | null;
 }
 export interface AdviceSetRow { key: string; file: string; created_at: string; approved_by: string; advice: number; used: number; not_measurable: number; failed: number }
+
+export interface LoopSetting {
+  key: string; label: string; type: "int" | "float" | "choice"; min?: number; max?: number; step?: number;
+  choices?: string[]; labels?: Record<string, string>; default: number | string; paper: number | string | null; help: string;
+}
+export interface LoopOptions { settings: LoopSetting[]; stages: Record<string, string> }
+export interface Site { cell: number; lat: number | null; lon: number | null; district: string | null; adm1: string | null }
+export interface DistrictN { district: string; n: number }
+export interface LoopRound {
+  round: number; source: string; asked: Record<string, number>; placed: Record<string, number>;
+  moved: { from: DistrictN[]; to: DistrictN[] } | null; moves: number | null;
+  placed_differently: Record<string, [number, number]>; coverage: number; coverage_pct: number;
+  coverage_change: number | null; vs_greedy_pct: number; alignment: number; scores: (number | null)[];
+  per_district: Record<string, { new: number; coverage_after_pct: number }>;
+  attempts: { allocation: Record<string, number>; errors: string[] }[]; repairs: string[];
+  feedback: string | null; feedback_note: string | null;
+  prompts: { planner?: string; review?: string } | [];   // runs saved before prompts were kept have []
+  tokens: { input: number; output: number } | null; seconds: number | null; sites: Site[];
+}
+export interface RunView {
+  area_id: string; run_id: string; status: "running" | "done" | "incomplete";
+  config: { advice: string[]; scored: boolean[]; districts: string[]; budget: number; rounds: number; feedback: string;
+    window: number; max_moves: number; alpha: number; beta: number; final: string; model: string; started_at: string;
+    prep_run: string; advice_set: string };
+  greedy: { coverage: number; coverage_pct: number; alignment: number; scores: (number | null)[]; sites: Site[] } | null;
+  final: { round: number; rule: string; sites: Site[]; allocation: Record<string, number>; placed: Record<string, number>;
+    coverage: number; coverage_pct: number; vs_greedy_pct: number; alignment: number; scores: (number | null)[];
+    per_district: Record<string, { new: number; coverage_after_pct: number }> } | null;
+  existing: { lat: number; lon: number; name: string | null; type: string | null }[];
+  rounds: LoopRound[];
+  summary: { rounds_run: number; best_round: number; retried_rounds: number[]; repaired_rounds: number[];
+    rounds_placed_differently: number[]; llm_calls: number; tokens: { input: number; output: number };
+    cost_usd_estimate: number; finished_at: string; stopped_early: unknown } | null;
+}
+export interface LoopJob {
+  job_id: string; status: "queued" | "running" | "done" | "failed"; running: boolean; round: number; rounds: number;
+  stage: string | null; stage_label: string; elapsed_s: number; error: string | null;
+  area_id: string | null; run_id: string | null; run: RunView | null;
+}
+export interface LoopRunRow {
+  area_id: string; run_id: string; prep_run: string; status: "done" | "incomplete"; budget: number; rounds: number;
+  alpha: number; beta: number; feedback: string; model: string; final_round: number | null; coverage_pct: number | null;
+  vs_greedy_pct: number | null; alignment: number | null; cost_usd_estimate: number | null;
+}
 
 export class ApiError extends Error {
   constructor(public status: number, public detail: unknown) {
@@ -141,6 +185,13 @@ export const api = {
   adviceSet: (key: string) => call<AdviceSet>("GET", `/api/advice/${encodeURIComponent(key)}`),
   adviceSets: () => call<{ sets: AdviceSetRow[] }>("GET", "/api/advice"),
   adviceRecheck: (key: string) => call<AdviceSet>("POST", `/api/advice/${encodeURIComponent(key)}/recheck`),
+  loopOptions: () => call<LoopOptions>("GET", "/api/loop/options"),
+  loop: (body: { area_id: string; run_id: string; advice_key: string; settings: Record<string, unknown> }) =>
+    call<{ job_id: string }>("POST", "/api/loop", body),
+  loopJob: (id: string) => call<LoopJob>("GET", `/api/loop/jobs/${encodeURIComponent(id)}`),
+  loopRuns: (areaId: string, prepRun: string) =>
+    call<{ runs: LoopRunRow[] }>("GET", `/api/loop/runs?area_id=${encodeURIComponent(areaId)}&prep_run=${encodeURIComponent(prepRun)}`),
+  loopRun: (areaId: string, runId: string) => call<RunView>("GET", `/api/loop/runs/${encodeURIComponent(areaId)}/${encodeURIComponent(runId)}`),
   prepJob: (id: string) => call<PrepJob>("GET", `/api/prep/${id}`),
   prepRuns: (areaId: string) => call<{ area_id: string; runs: PrepOutput[] }>("GET", `/api/prep/area/${encodeURIComponent(areaId)}`),
   levels: (area: AreaIn, area_mode: AreaMode) => call<LevelJob>("POST", "/api/area/levels", { area, area_mode }),

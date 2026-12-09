@@ -32,7 +32,7 @@ def overpass(query: str, url: str = OVERPASS_URL, timeout: float = 180, split_on
     last: Exception | None = None
     for u in urls:
         try:
-            data = http.post(u, data={"data": query}, timeout=timeout, retries=1).json()
+            r = http.post(u, data={"data": query}, timeout=timeout, retries=1)
         except requests.Timeout as e:
             if split_on_timeout:
                 raise QueryTooBig(f"Overpass ({u}) timed out after {timeout:g} s") from e
@@ -46,6 +46,13 @@ def overpass(query: str, url: str = OVERPASS_URL, timeout: float = 180, split_on
                 last = e
                 continue
             raise
+        try:
+            data = r.json()
+        except ValueError:  # an HTML/XML error page or an empty body (busy server, rate limit, proxy)
+            body = " ".join(r.text.split())[:300] or "(empty body)"
+            last = RuntimeError(f"Overpass ({u}) answered HTTP {r.status_code} "
+                                f"{r.headers.get('content-type', '?')}, not JSON: {body}")
+            continue
         remark = str(data.get("remark", ""))
         if "runtime error" in remark or "timed out" in remark:  # partial answer: don't trust it
             msg = f"Overpass ({u}) did not finish the query: {remark[:200]}"

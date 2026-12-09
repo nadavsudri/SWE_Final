@@ -1,0 +1,88 @@
+{
+  "run_id": "2026-12-07T200003Z",
+  "final": "last",
+  "final_round": 4,
+  "rounds_run": 4,
+  "stopped_early": null,
+  "allocation": {
+    "Abnub": 0,
+    "Abu Tig": 0,
+    "Al- Badari": 0,
+    "Al-Qusia": 2,
+    "Alfath": 0,
+    "Assuit": 1,
+    "Assuit City": 0,
+    "Dayrut": 1,
+    "Kesm Al-minya": 0,
+    "Kesm Awal Assuit": 0,
+    "Kesm Mallawi": 0,
+    "Kesm Than Assuit": 0,
+    "Manfalut": 1,
+    "Markz Abu Qurqas": 1,
+    "Markz Al Minya": 0,
+    "Markz Dir Mawas": 1,
+    "Markz Mallawi": 1,
+    "Markz Samalut": 1,
+    "New Minya": 0,
+    "Sahil Silim": 0,
+    "Sidfa": 1
+  },
+  "sites": [
+    1835,
+    2374,
+    1586,
+    3197,
+    1224,
+    2058,
+    914,
+    362,
+    2408,
+    1892
+  ],
+  "cells": [
+    298062097,
+    299228520,
+    297370893,
+    300870166,
+    296420492,
+    298666902,
+    295599685,
+    294346878,
+    299271729,
+    298234890
+  ],
+  "coverage": 3721329.1569999997,
+  "coverage_pct": 74.002911969597,
+  "alignment": 0.7912,
+  "scores": [
+    0.9,
+    0.8333,
+    1.0,
+    0.6,
+    0.6228,
+    null
+  ],
+  "greedy": {
+    "coverage": 3836777.3140000002,
+    "alignment": 0.7885,
+    "scores": [
+      0.9,
+      0.8333,
+      1.0,
+      0.6,
+      0.6094,
+      null
+    ]
+  },
+  "best_round": 1,
+  "repaired_rounds": [],
+  "rounds_placed_differently": [],
+  "retried_rounds": [],
+  "llm_calls": 7,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "cost_usd_estimate": 0.0,
+  "finished_at": "2026-12-07T20:00:03+00:00"
+}

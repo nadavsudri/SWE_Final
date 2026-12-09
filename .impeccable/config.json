@@ -28,7 +28,7 @@
           "ui/index.html"
         ],
         "createdAt": "2026-11-24T17:05:09.522Z",
-        "reason": "Claude: static scan of index.html can't see styles.css (imported by main.ts via Vite); the live-page scan of the rendered app does not report this rule"
+        "reason": "Claude triage: DESIGN.md sets a deliberately dense Operate-mode scale (11/13/14/16px) with hierarchy carried by weight, uppercase captions and 2px rules; the page-level detector run reported 0 findings"
       },
       {
         "rule": "design-system-font",

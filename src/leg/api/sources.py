@@ -23,7 +23,7 @@ SCHEMA = {
     "osm_roads": {"highway_types": {"type": "multi", "values": list(OsmRoadsFetcher.DEFAULT_TYPES),
                                     "default": list(OsmRoadsFetcher.DEFAULT_TYPES)}},
     "gtfs": {"max_feeds": {"type": "int", "min": 1, "max": 100, "default": 10}},
-    "public_facilities": {},  # no options: a fixed dataset, read from a file downloaded once
+    "public_facilities": {},  # no options: a fixed dataset, downloaded once and reused
     "friction": {"mode": {"type": "enum", "values": ["walking", "motorized"], "default": "walking"}},
 }
 

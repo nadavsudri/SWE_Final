@@ -1,0 +1,270 @@
+{
+  "advice_file": "data/advice/uploads/53d5ed552bec/advanced.txt",
+  "advice_sha256": "bbf78f9d49a0ffb1e48b10a67815d032155dfaf8d3a2a8d5e9bf1a6b4c601c46",
+  "created_at": "2026-12-08T14:52:36+00:00",
+  "prep_run": "data/processed/eth_ethiopia_4108af8c/2026-12-08T130727Z",
+  "budget_for_samples": 10,
+  "llm_usage": {
+    "model": "claude-sonnet-5-5",
+    "input_tokens": 2192,
+    "output_tokens": 6206,
+    "stop_reason": "end_turn"
+  },
+  "approved_at": "2026-12-08T14:52:36+00:00",
+  "approved_by": "auto",
+  "sample_plans": [
+    "by uncovered population",
+    "all in the most populated district",
+    "all in the least covered district",
+    "spread one by one, most populated first",
+    "by population"
+  ],
+  "items": [
+    {
+      "advice": "Every district where less than half of the people are within reach today should receive at least two new facilities.",
+      "measurable": true,
+      "interpretation": "Districts with coverage_before_pct below 50 are the target group. Each earns min(new,2)/2, and the score is the average over the group (1.0 if the group is empty).",
+      "code": "def score(plan):\n    ds = plan.get('districts', [])\n    t = [d for d in ds if d['coverage_before_pct'] < 50]\n    if not t:\n        return 1.0\n    return sum(min(d['new_facilities'], 2) / 2.0 for d in t) / len(t)",
+      "check": {
+        "passed": true,
+        "errors": [],
+        "warnings": [
+          "gives the same score (1.000) to every sample plan"
+        ],
+        "sample_scores": {
+          "by uncovered population": 1.0,
+          "all in the most populated district": 1.0,
+          "all in the least covered district": 1.0,
+          "spread one by one, most populated first": 1.0,
+          "by population": 1.0
+        }
+      },
+      "used": true
+    },
+    {
+      "advice": "Districts that already have more than 80% of their people within reach should receive at most one new facility.",
+      "measurable": true,
+      "interpretation": "Districts with coverage_before_pct above 80 are the target group. A district with 1 or fewer new facilities scores 1, and one with more scores 1/new. The score is the average over the group (1.0 if the group is empty).",
+      "code": "def score(plan):\n    ds = plan.get('districts', [])\n    t = [d for d in ds if d['coverage_before_pct'] > 80]\n    if not t:\n        return 1.0\n    s = 0.0\n    for d in t:\n        n = d['new_facilities']\n        s += 1.0 if n <= 1 else 1.0 / n\n    return s / len(t)",
+      "check": {
+        "passed": true,
+        "errors": [],
+        "warnings": [
+          "gives the same score (1.000) to every sample plan"
+        ],
+        "sample_scores": {
+          "by uncovered population": 1.0,
+          "all in the most populated district": 1.0,
+          "all in the least covered district": 1.0,
+          "spread one by one, most populated first": 1.0,
+          "by population": 1.0
+        }
+      },
+      "used": true
+    },
+    {
+      "advice": "The district with the lowest coverage today should end with more new facilities than any other district.",
+      "measurable": true,
+      "interpretation": "The district with the lowest coverage_before_pct must have strictly more new facilities than every other district. A tie for the maximum earns 0.5. Otherwise it gets partial credit in proportion to how close it comes.",
+      "code": "def score(plan):\n    ds = plan.get('districts', [])\n    if not ds:\n        return 0.0\n    i = 0\n    for j in range(len(ds)):\n        if ds[j]['coverage_before_pct'] < ds[i]['coverage_before_pct']:\n            i = j\n    l = ds[i]['new_facilities']\n    others = [d['new_facilities'] for j, d in enumerate(ds) if j != i]\n    if not others:\n        return 1.0 if l > 0 else 0.0\n    m = max(others)\n    if l > m:\n        return 1.0\n    if l == m:\n        return 0.5 if l > 0 else 0.0\n    return 0.4 * l / (m + 1.0)",
+      "check": {
+        "passed": true,
+        "errors": [],
+        "warnings": [],
+        "sample_scores": {
+          "by uncovered population": 0.5,
+          "all in the most populated district": 0.0,
+          "all in the least covered district": 1.0,
+          "spread one by one, most populated first": 0.0,
+          "by population": 0.0
+        }
+      },
+      "used": true
+    },
+    {
+      "advice": "No district should receive more than a quarter of all new facilities.",
+      "measurable": true,
+      "interpretation": "The largest share of new facilities in any one district should be at most 25%. A larger share loses credit linearly, reaching 0 when one district takes everything.",
+      "code": "def score(plan):\n    ds = plan.get('districts', [])\n    tot = sum(d['new_facilities'] for d in ds)\n    if tot <= 0:\n        return 1.0\n    mx = max(d['new_facilities'] for d in ds) / float(tot)\n    if mx <= 0.25:\n        return 1.0\n    return max(0.0, 1.0 - (mx - 0.25) / 0.75)",
+      "check": {
+        "passed": true,
+        "errors": [],
+        "warnings": [],
+        "sample_scores": {
+          "by uncovered population": 1.0,
+          "all in the most populated district": 0.0,
+          "all in the least covered district": 0.1333,
+          "spread one by one, most populated first": 1.0,
+          "by population": 1.0
+        }
+      },
+      "used": true
+    },
+    {
+      "advice": "New facilities should be spread in proportion to the number of people not yet within reach in each district, not the total population.",
+      "measurable": true,
+      "interpretation": "Compare each district's share of new facilities with its share of unserved people (population minus covered_before). The score is 1 minus the total variation distance between the two distributions.",
+      "code": "def score(plan):\n    ds = plan.get('districts', [])\n    tot = sum(d['new_facilities'] for d in ds)\n    un = [max(0, d['population'] - d['covered_before']) for d in ds]\n    tu = sum(un)\n    if tot <= 0 or tu <= 0:\n        return 0.0\n    diff = 0.0\n    for d, u in zip(ds, un):\n        diff += abs(d['new_facilities'] / float(tot) - u / float(tu))\n    return max(0.0, min(1.0, 1.0 - 0.5 * diff))",
+      "check": {
+        "passed": true,
+        "errors": [],
+        "warnings": [],
+        "sample_scores": {
+          "by uncovered population": 0.6286,
+          "all in the most populated district": 0.1404,
+          "all in the least covered district": 0.1713,
+          "spread one by one, most populated first": 0.3458,
+          "by population": 0.3458
+        }
+      },
+      "used": true
+    },
+    {
+      "advice": "A district with fewer than three existing facilities should be treated as underserved and get at least one new facility, whatever its coverage.",
+      "measurable": true,
+      "interpretation": "Districts with existing_facilities below 3 are the target group, and the score is the share of them that get at least one new facility (1.0 if there are none).",
+      "code": "def score(plan):\n    ds = plan.get('districts', [])\n    t = [d for d in ds if d['existing_facilities'] < 3]\n    if not t:\n        return 1.0\n    return sum(1.0 for d in t if d['new_facilities'] >= 1) / len(t)",
+      "check": {
+        "passed": true,
+        "errors": [],
+        "warnings": [],
+        "sample_scores": {
+          "by uncovered population": 0.3333,
+          "all in the most populated district": 0.0,
+          "all in the least covered district": 0.3333,
+          "spread one by one, most populated first": 0.0,
+          "by population": 0.0
+        }
+      },
+      "used": true
+    },
+    {
+      "advice": "Prefer raising the worst-off district: after placement, the lowest district coverage should be as high as possible, even at some cost to the total.",
+      "measurable": true,
+      "interpretation": "The score is the share of the gap to 100% that is closed for the minimum district coverage: (min_after - min_before) / (100 - min_before), clamped to 0..1.",
+      "code": "def score(plan):\n    ds = plan.get('districts', [])\n    if not ds:\n        return 0.0\n    mb = min(d['coverage_before_pct'] for d in ds)\n    ma = min(d['coverage_after_pct'] for d in ds)\n    if mb >= 100:\n        return 1.0\n    v = (ma - mb) / (100.0 - mb)\n    return max(0.0, min(1.0, v))",
+      "check": {
+        "passed": true,
+        "errors": [],
+        "warnings": [],
+        "sample_scores": {
+          "by uncovered population": 0.2628,
+          "all in the most populated district": 0.0945,
+          "all in the least covered district": 0.0945,
+          "spread one by one, most populated first": 0.0,
+          "by population": 0.0
+        }
+      },
+      "used": true
+    },
+    {
+      "advice": "No district should end below 60% of its people within reach.",
+      "measurable": true,
+      "interpretation": "Each district earns min(1, coverage_after_pct/60), so those below 60% get partial credit. The score is the average over districts.",
+      "code": "def score(plan):\n    ds = plan.get('districts', [])\n    if not ds:\n        return 0.0\n    return sum(min(1.0, d['coverage_after_pct'] / 60.0) for d in ds) / len(ds)",
+      "check": {
+        "passed": true,
+        "errors": [],
+        "warnings": [],
+        "sample_scores": {
+          "by uncovered population": 1.0,
+          "all in the most populated district": 0.9976,
+          "all in the least covered district": 0.9961,
+          "spread one by one, most populated first": 0.9911,
+          "by population": 0.9911
+        }
+      },
+      "used": true
+    },
+    {
+      "advice": "Large districts (over 250,000 people) should get at least twice as many new facilities as small ones (under 120,000 people).",
+      "measurable": true,
+      "interpretation": "Compare the average new facilities per large district with the average per small district. The score is min(1, ratio/2). If small districts get none, it is 1 when large ones get some and 0 otherwise. If either group is missing, the score is 1.",
+      "code": "def score(plan):\n    ds = plan.get('districts', [])\n    L = [d['new_facilities'] for d in ds if d['population'] > 250000]\n    S = [d['new_facilities'] for d in ds if d['population'] < 120000]\n    if not L or not S:\n        return 1.0\n    al = sum(L) / float(len(L))\n    a_s = sum(S) / float(len(S))\n    if a_s == 0:\n        return 1.0 if al > 0 else 0.0\n    return max(0.0, min(1.0, (al / a_s) / 2.0))",
+      "check": {
+        "passed": true,
+        "errors": [],
+        "warnings": [
+          "gives the same score (1.000) to every sample plan"
+        ],
+        "sample_scores": {
+          "by uncovered population": 1.0,
+          "all in the most populated district": 1.0,
+          "all in the least covered district": 1.0,
+          "spread one by one, most populated first": 1.0,
+          "by population": 1.0
+        }
+      },
+      "used": true
+    },
+    {
+      "advice": "Seweyna and Hawi Gudina are the regional priorities: together they should receive at least a third of the new facilities.",
+      "measurable": true,
+      "interpretation": "Find the districts whose names contain 'seweyna' or 'hawi gudina' (case-insensitive). The score is min(1, their share of new facilities / (1/3)). It is 0 if they are absent or nothing is allocated.",
+      "code": "def score(plan):\n    ds = plan.get('districts', [])\n    tot = sum(d['new_facilities'] for d in ds)\n    if tot <= 0:\n        return 0.0\n    s = 0\n    for d in ds:\n        nm = str(d['name']).lower()\n        if 'seweyna' in nm or 'hawi gudina' in nm:\n            s += d['new_facilities']\n    share = s / float(tot)\n    return max(0.0, min(1.0, share * 3.0))",
+      "check": {
+        "passed": true,
+        "errors": [],
+        "warnings": [
+          "gives the same score (0.000) to every sample plan"
+        ],
+        "sample_scores": {
+          "by uncovered population": 0.0,
+          "all in the most populated district": 0.0,
+          "all in the least covered district": 0.0,
+          "spread one by one, most populated first": 0.0,
+          "by population": 0.0
+        }
+      },
+      "used": true
+    },
+    {
+      "advice": "Avoid giving new facilities to a district whose coverage would rise by less than 2 percentage points from them; put them where they change more.",
+      "measurable": true,
+      "interpretation": "Gain is coverage_after_pct minus coverage_before_pct. The score is the share of all new facilities placed in districts whose gain is at least 2 points. A district with no new facilities does not count against the plan.",
+      "code": "def score(plan):\n    ds = plan.get('districts', [])\n    tot = sum(d['new_facilities'] for d in ds)\n    if tot <= 0:\n        return 1.0\n    good = 0\n    for d in ds:\n        if d['new_facilities'] > 0 and d['coverage_after_pct'] - d['coverage_before_pct'] >= 2.0:\n            good += d['new_facilities']\n    return good / float(tot)",
+      "check": {
+        "passed": true,
+        "errors": [],
+        "warnings": [],
+        "sample_scores": {
+          "by uncovered population": 1.0,
+          "all in the most populated district": 1.0,
+          "all in the least covered district": 1.0,
+          "spread one by one, most populated first": 0.5,
+          "by population": 0.5
+        }
+      },
+      "used": true
+    },
+    {
+      "advice": "Districts on the border of the area are reached from neighbouring regions too, so give them lower priority than central districts.",
+      "measurable": true,
+      "interpretation": "Border districts are those with fully_inside False, and central ones have it True. The score compares average new facilities per district: 0.5 + 0.5*(central - border)/(central + border). It is 0.5 if both averages are equal, and 1.0 if there are no border districts.",
+      "code": "def score(plan):\n    ds = plan.get('districts', [])\n    B = [d['new_facilities'] for d in ds if not d['fully_inside']]\n    C = [d['new_facilities'] for d in ds if d['fully_inside']]\n    if not B:\n        return 1.0\n    if not C:\n        return 0.5\n    b = sum(B) / float(len(B))\n    c = sum(C) / float(len(C))\n    if b + c == 0:\n        return 0.5\n    return max(0.0, min(1.0, 0.5 + 0.5 * (c - b) / (c + b)))",
+      "check": {
+        "passed": true,
+        "errors": [],
+        "warnings": [
+          "gives the same score (1.000) to every sample plan"
+        ],
+        "sample_scores": {
+          "by uncovered population": 1.0,
+          "all in the most populated district": 1.0,
+          "all in the least covered district": 1.0,
+          "spread one by one, most populated first": 1.0,
+          "by population": 1.0
+        }
+      },
+      "used": true
+    },
+    {
+      "advice": "Health posts are cheaper to staff in district towns, so prefer sites near existing facilities over remote sites.",
+      "measurable": false,
+      "interpretation": "The advice concerns exact site locations within a district, such as distance to existing facilities or towns. The plan only has district-level counts, so it cannot be scored.",
+      "code": null,
+      "check": null,
+      "used": false
+    }
+  ]
+}

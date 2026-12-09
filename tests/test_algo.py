@@ -25,10 +25,13 @@ def test_greedy_by_hand(toy):
     assert district_counts(toy, r.sites) == {B: 1, A: 1}
 
 
-def test_llm_in_full_control(toy):  # alpha = 0: follow the allocation
+def test_alpha0_still_checks_the_first_pick(toy):
+    # pseudocode line 8 at alpha = 0: |S| > ceil(0) = 0 is false for the first pick, so it is checked.
+    # pick 1: best anywhere 10 (cell 2), best in A 6 < 1*10 -> override, take cell 2 (A not charged)
+    # pick 2: |S| = 1 > 0 -> follow the allocation: best in A is cell 1 (6)
     r = guided_greedy(toy, 2, {A: 2}, alpha=0, beta=1)
-    assert r.sites == [1, 0] and r.value == 10
-    assert [p["rule"] for p in r.picks] == ["allocation", "allocation"]
+    assert r.sites == [2, 1] and r.value == 16
+    assert [p["rule"] for p in r.picks] == ["override", "allocation"]
 
 
 def test_alpha1_beta1_is_plain_greedy(toy):
@@ -44,10 +47,17 @@ def test_beta_half_by_hand(toy):
 
 
 def test_only_first_ceil_alpha_b_picks_are_checked(toy):
-    assert protected_picks(0.5, 2) == 1 and protected_picks(0.25, 3) == 1 and protected_picks(1, 3) == 3
-    r = guided_greedy(toy, 2, {A: 2}, alpha=0.5, beta=0.5)   # second pick unchecked
-    assert r.sites == [1, 0]
-    assert [p["rule"] for p in r.picks] == ["allocation_checked", "allocation"]
+    # pseudocode line 8: checked while |S| <= ceil(alpha*b) -> ceil(alpha*b) + 1 picks, at most b
+    assert protected_picks(0.5, 2) == 2 and protected_picks(0.25, 3) == 2 and protected_picks(1, 3) == 3
+    assert protected_picks(0, 5) == 1 and protected_picks(0.3, 10) == 4 and protected_picks(0.5, 10) == 6
+    # alpha = 0.5, b = 2: ceil(1) = 1 -> picks at |S| = 0 and 1 are both checked
+    # pick 1: best in A 6 >= 0.5*10 -> cell 1;  pick 2: best in A 4 < 0.5*10 -> override, cell 2
+    r = guided_greedy(toy, 2, {A: 2}, alpha=0.5, beta=0.5)
+    assert r.sites == [1, 2]
+    assert [p["rule"] for p in r.picks] == ["allocation_checked", "override"]
+    # alpha = 0.25, b = 4: ceil(1) = 1 -> 2 checked picks, then the allocation is followed unchecked
+    r = guided_greedy(toy, 4, {A: 2, B: 2}, alpha=0.25, beta=1)
+    assert [p["rule"] for p in r.picks][2:] == ["allocation", "allocation"]
 
 
 # ---------------------------------------------------------------- coverage semantics
@@ -70,12 +80,14 @@ def test_budget_above_candidates(toy):
 
 
 def test_allocation_short_of_budget_falls_back(toy):
-    r = guided_greedy(toy, 2, {A: 1}, alpha=0, beta=1)
-    assert r.sites == [1, 2] and [p["rule"] for p in r.picks] == ["allocation", "fallback"]
+    # pick 1 (checked): best in A 6 >= 0.5*10 -> cell 1, A's budget used up; pick 2: no district has
+    # budget left -> best anywhere (cell 2)
+    r = guided_greedy(toy, 2, {A: 1}, alpha=0, beta=0.5)
+    assert r.sites == [1, 2] and [p["rule"] for p in r.picks] == ["allocation_checked", "fallback"]
 
 
 def test_district_without_free_candidates_falls_back(toy):
-    r = guided_greedy(toy, 3, {A: 3}, alpha=0, beta=1)       # A has only 2 cells
+    r = guided_greedy(toy, 3, {A: 3}, alpha=0, beta=0.5)     # A has only 2 cells
     assert r.sites == [1, 0, 2] and r.picks[-1]["rule"] == "fallback"
 
 
@@ -178,3 +190,17 @@ def test_ilp_warm_start_never_worse_than_greedy_under_time_pressure():
     r = ilp(inst, 15, time_limit=0.05, warm_start=g.sites)
     assert r.value >= g.value - 1e-9
     assert r.upper_bound >= r.value - 1e-9
+
+
+def test_district_names_with_newlines_are_cleaned(tmp_path):
+    """A source name like "Hawi Gudina\\n" must be one clean key, or the model's answer "Hawi Gudina"
+    is an unknown district."""
+    from leg.algo.instance import Instance
+    from leg.names import clean
+    assert clean("Hawi Gudina\n") == "Hawi Gudina" and clean("  Lude \t Hitosa ") == "Lude Hitosa" and clean(None) == ""
+    (tmp_path / "population.csv").write_text(
+        "cell,lat,lon,ADM1,ADM2,ADM3,population,year\n"
+        '1,0,0,Oromia,,"Hawi Gudina\n",100,2026\n2,0,0.01,Oromia,,Hawi Gudina,50,2026\n')
+    (tmp_path / "pairwise_costs.csv").write_text("cell_i,cell_j,distance\n1,2,30\n")
+    inst = Instance.from_paper_files(tmp_path / "population.csv", tmp_path / "pairwise_costs.csv")
+    assert list(inst.meta["districts"].values()) == [["Oromia", "", "Hawi Gudina"]]

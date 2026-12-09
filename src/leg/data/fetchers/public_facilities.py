@@ -4,10 +4,11 @@
 very sparse there (one facility for ~2 million people in a test area in Ethiopia), so this is the
 main facility source for those countries.
 
-The dataset is an Excel file without a stable direct-download URL, so it is downloaded once by
-hand and placed at  <cache root>/_manual/ssa_public_health_facilities.xlsx  (.csv also works).
+The Excel file is downloaded from HDX the first time a sub-Saharan country needs it and
+kept at  <cache root>/_manual/ssa_public_health_facilities.xlsx  for every later area. A copy put
+there by hand (.xlsx or .csv) is used as is.
 - Country outside sub-Saharan Africa: empty result with a note (not an error).
-- Country inside it and the file missing: an error that says where to get it and where to put it.
+- Country inside it and the download failing: an error that says where to get it and where to put it.
 """
 from __future__ import annotations
 
@@ -20,9 +21,12 @@ from shapely.geometry import Point
 
 from leg.data.area import Area
 from leg.data.fetchers.base import Fetcher
+from leg.data.http import download
 
 FILE_STEM = "ssa_public_health_facilities"
-SOURCE_URL = "https://www.who.int/publications/m/item/who-cds-gmp-2019-01"
+# the WHO page (who-cds-gmp-2019-01) describes the data but has no download link; HDX hosts the file
+SOURCE_URL = ("https://data.humdata.org/dataset/eb1ba830-9464-43c8-9370-28cee0c99f5d/resource/"
+              "758d5c17-88f4-42b2-9d4b-4bfe32d4acf7/download/sub-saharan_health_facilities.xlsx")
 CITATION = ("Maina J. et al. (2019) A spatial database of health facilities managed by the public "
             "health sector in sub Saharan Africa. Scientific Data 6:134. doi:10.1038/s41597-019-0142-2")
 
@@ -35,8 +39,8 @@ TGO TZA UGA ZAF ZMB ZWE""".split())
 COLUMNS = {
     "country": ("country",),
     "admin1": ("admin1", "admin 1", "region"),
-    "name": ("facility name", "facility_name", "name"),
-    "type": ("facility type", "facility_type", "type"),
+    "name": ("facility name", "facility n", "name"),
+    "type": ("facility type", "facility t", "type"),
     "ownership": ("ownership", "owner"),
     "lat": ("lat",),
     "lon": ("long", "lon"),
@@ -64,7 +68,7 @@ def _rows(path: Path):
 
 
 def _map_header(header: list) -> dict[str, int]:
-    h = [str(x).strip().lower() for x in header]
+    h = [str(x).strip().lower().replace("_", " ") for x in header]  # Facility_n == Facility n
     out = {}
     for field, keys in COLUMNS.items():
         for k in keys:
@@ -147,10 +151,14 @@ class PublicFacilitiesFetcher(Fetcher):
             return {"urls": [], "params": self.params(),
                     "summary": {"facilities": 0, "note": f"dataset covers sub-Saharan Africa only, not {area.iso3}"}}
         path = manual_path(downloads_dir)
-        if path is None:
-            raise FileNotFoundError(
-                f"Public facility file not found. Download it once from {SOURCE_URL} and save it as "
-                f"{downloads_dir.parent / '_manual' / (FILE_STEM + '.xlsx')}")
+        if path is None:  # first use: download once, shared by every later area
+            dest = downloads_dir.parent / "_manual" / f"{FILE_STEM}.xlsx"
+            try:
+                path = download(SOURCE_URL, dest)
+            except Exception as e:  # noqa: BLE001 - reported with the manual fallback
+                raise FileNotFoundError(
+                    f"Could not download the public facility file ({type(e).__name__}: {str(e)[:200]}). "
+                    f"Download it from {SOURCE_URL} and save it as {dest}") from e
         feats, stats = read_facilities(path, area)
         if stats["rows_for_country"] == 0:
             raise ValueError(f"The facility file has no rows for {area.iso3}; check its country names "

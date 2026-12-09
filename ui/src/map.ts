@@ -15,7 +15,18 @@ const token = (name: string, fallback: string) =>
 const INK = token("--ink", "#1D2B4A");
 const CARBON = token("--carbon", "#2F4BB8");
 const BAD = token("--bad", "#B3261E");
+const OK = token("--ok", "#2E7D4F");
+const GREY = token("--ink-3", "#6B7489");
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+
+/** A planning site with coordinates (cells without coordinates are left off the map). */
+export interface PlanSite { lat: number | null; lon: number | null; district: string | null; adm1: string | null }
+export type PlanLayer = "new" | "existing" | "greedy";
+const points = (xs: { lat: number | null; lon: number | null }[], props: (x: never) => Record<string, unknown>): GeoJSON.FeatureCollection => ({
+  type: "FeatureCollection",
+  features: xs.filter((x) => x.lat != null && x.lon != null).map((x) => ({ type: "Feature", properties: props(x as never),
+    geometry: { type: "Point", coordinates: [x.lon!, x.lat!] } })),
+});
 
 export function bboxOf(geom: GeoJSON.Geometry): [number, number, number, number] {
   let w = 180, s = 90, e = -180, n = -90;
@@ -103,6 +114,9 @@ export class AreaMap {
           "sheet-out": { type: "geojson", data: EMPTY },
           "sheet-in": { type: "geojson", data: EMPTY },
           facilities: { type: "geojson", data: EMPTY, cluster: true, clusterRadius: 42, clusterMaxZoom: 11 },
+          "plan-existing": { type: "geojson", data: EMPTY },
+          "plan-greedy": { type: "geojson", data: EMPTY },
+          "plan-new": { type: "geojson", data: EMPTY },
         },
         layers: [
           { id: "sea", type: "background", paint: { "background-color": token("--sea", "#D9E0E6") } },
@@ -131,6 +145,12 @@ export class AreaMap {
           { id: "kb-pts", type: "circle", source: "kb", paint: { "circle-radius": 4, "circle-color": "#FFFFFF", "circle-stroke-color": BAD, "circle-stroke-width": 2 } },
           { id: "fac-pt", type: "symbol", source: "facilities", filter: ["!", ["has", "point_count"]],
             layout: { "icon-image": "diamond", "icon-allow-overlap": true } },
+          // planning: existing facilities (same diamonds), the greedy start (grey rings), the new facilities (green pins)
+          { id: "plan-existing", type: "symbol", source: "plan-existing", layout: { "icon-image": "diamond", "icon-size": 0.8, "icon-allow-overlap": true } },
+          { id: "plan-greedy", type: "circle", source: "plan-greedy", layout: { visibility: "none" },
+            paint: { "circle-radius": 11, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": GREY, "circle-stroke-width": 2 } },
+          { id: "plan-new", type: "symbol", source: "plan-new",
+            layout: { "icon-image": "pin-new", "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-ignore-placement": true } },
         ],
       },
     });
@@ -150,6 +170,14 @@ export class AreaMap {
     hg.strokeStyle = CARBON; hg.globalAlpha = 0.55; hg.lineWidth = 1.4;
     hg.beginPath(); hg.moveTo(0, 10); hg.lineTo(10, 0); hg.moveTo(-5, 5); hg.lineTo(5, -5); hg.moveTo(5, 15); hg.lineTo(15, 5); hg.stroke();
     this.map.addImage("hatch", hg.getImageData(0, 0, 10, 10), { pixelRatio: 1 });
+    // new facility: a green pin, its tip on the site
+    const pc = document.createElement("canvas");
+    pc.width = 30; pc.height = 40;
+    const pg = pc.getContext("2d")!;
+    pg.beginPath(); pg.arc(15, 14, 10.5, Math.PI * 0.8, Math.PI * 0.2); pg.lineTo(15, 38); pg.closePath();
+    pg.fillStyle = OK; pg.fill(); pg.strokeStyle = "#FFFFFF"; pg.lineWidth = 2.5; pg.stroke();
+    pg.beginPath(); pg.arc(15, 14, 4, 0, Math.PI * 2); pg.fillStyle = "#FFFFFF"; pg.fill();
+    this.map.addImage("pin-new", pg.getImageData(0, 0, 30, 40), { pixelRatio: 1.35 });
 
     const C = CARBON as `#${string}`;
     const poly = { fillColor: C, fillOpacity: 0.08, outlineColor: C, outlineWidth: 1.5 } as const;
@@ -223,6 +251,17 @@ export class AreaMap {
     }
     this.map.on("mouseenter", "fac-pt", () => (this.map.getCanvas().style.cursor = "pointer"));
     this.map.on("mouseleave", "fac-pt", () => (this.map.getCanvas().style.cursor = ""));
+    // planning marks: one popup for the top mark under the pointer (pins, then rings, then existing)
+    const planIds = ["plan-new", "plan-greedy", "plan-existing"];
+    this.map.on("click", (e) => {
+      const ids = planIds.filter((id) => this.map.getLayoutProperty(id, "visibility") !== "none");
+      const f = ids.length ? this.map.queryRenderedFeatures(e.point, { layers: ids })[0] : undefined;
+      if (f) this.planPopup(f.layer.id, (f.properties ?? {}) as Record<string, unknown>, (f.geometry as GeoJSON.Point).coordinates as Pos);
+    });
+    for (const id of planIds) {
+      this.map.on("mouseenter", id, () => (this.map.getCanvas().style.cursor = "pointer"));
+      this.map.on("mouseleave", id, () => (this.map.getCanvas().style.cursor = ""));
+    }
     this.map.on("render", () => this.updateClusters());
     this.map.on("zoomend", () => this.placeLabels());
     this.map.on("moveend", () => this.placeLabels());
@@ -239,6 +278,18 @@ export class AreaMap {
     const rows = ["amenity", "healthcare", "emergency", "osm_id"].map((k) => `<dt>${k}</dt><dd>${esc(val(k))}</dd>`).join("");
     new maplibregl.Popup({ offset: 10, maxWidth: "280px" }).setLngLat(at)
       .setHTML(`<h3>${esc(val("name") ?? "Unnamed facility")}</h3><dl class="kv">${rows}</dl>`).addTo(this.map);
+  }
+
+  private planPopup(layer: string, p: Record<string, unknown>, at: Pos): void {
+    const esc = (s: unknown) => String(s ?? "-").replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+    const val = (k: string) => (p[k] === "null" || p[k] == null || p[k] === "" ? null : p[k]);
+    const [x, y] = at;
+    const coords = `${Math.abs(y).toFixed(4)}° ${y >= 0 ? "N" : "S"}, ${Math.abs(x).toFixed(4)}° ${x >= 0 ? "E" : "W"}`;
+    const title = layer === "plan-new" ? String(p.title ?? "New facility") : layer === "plan-greedy" ? "Greedy start (round 0)" : String(val("name") ?? "Existing facility");
+    const rows: [string, unknown][] = layer === "plan-existing" ? [["Type", val("type")], ["Coordinates", coords]]
+      : [["District", val("district")], ["ADM1", val("adm1")], ["Coordinates", coords]];
+    new maplibregl.Popup({ offset: layer === "plan-new" ? [0, -28] as [number, number] : 10, maxWidth: "280px" }).setLngLat(at)
+      .setHTML(`<h3>${esc(title)}</h3><dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`).addTo(this.map);
   }
 
   /** Keyboard / list twin of clicking a facility on the map. */
@@ -547,6 +598,31 @@ export class AreaMap {
     this.clusterMarkers.forEach((m) => m.remove());
     this.clusterMarkers.clear();
     this.applyVisibility();
+  }
+
+  // ── planning result ────────────────────────────────
+  /** The planning marks: new sites (green pins, `title` in their popup), existing facilities, the greedy start. */
+  async setPlan(p: { sites: PlanSite[]; title: string; existing: { lat: number; lon: number; name: string | null; type: string | null }[]; greedy: PlanSite[] } | null): Promise<void> {
+    await this.ready;
+    if (this.failed) return;
+    const site = (title: string) => (s: PlanSite) => ({ title, district: s.district, adm1: s.adm1 });
+    (this.map.getSource("plan-new") as GeoJSONSource).setData(p ? points(p.sites, site(p.title)) : EMPTY);
+    (this.map.getSource("plan-greedy") as GeoJSONSource).setData(p ? points(p.greedy, site("Greedy start (round 0)")) : EMPTY);
+    (this.map.getSource("plan-existing") as GeoJSONSource).setData(p ? points(p.existing, (e: { name: string | null; type: string | null }) => ({ name: e.name, type: e.type })) : EMPTY);
+  }
+
+  async setPlanVisible(layer: PlanLayer, on: boolean): Promise<void> {
+    await this.ready;
+    if (!this.failed) this.map.setLayoutProperty(`plan-${layer}`, "visibility", on ? "visible" : "none");
+  }
+
+  /** Fit the view to a set of points (a single point gets a small box around it). */
+  fitPoints(xs: { lat: number | null; lon: number | null }[]): void {
+    const ps = xs.filter((x) => x.lat != null && x.lon != null) as { lat: number; lon: number }[];
+    if (!ps.length) return;
+    const b: [number, number, number, number] = [Math.min(...ps.map((p) => p.lon)), Math.min(...ps.map((p) => p.lat)), Math.max(...ps.map((p) => p.lon)), Math.max(...ps.map((p) => p.lat))];
+    const pad = b[2] - b[0] < 0.02 && b[3] - b[1] < 0.02 ? 0.02 : 0;
+    this.fit([b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad]);
   }
 
   setVisible(layer: keyof AreaMap["visible"], on: boolean): void {

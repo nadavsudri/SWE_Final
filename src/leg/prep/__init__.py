@@ -28,6 +28,8 @@ quantity the paper describes (a facility covers cells within a two-hour walk).
 """
 from __future__ import annotations
 
+from leg.names import clean
+
 import csv
 import json
 import math
@@ -149,11 +151,11 @@ def district_labels(districts: list[dict], parents: list[list[dict]], iso3: str)
         names = []
         for tree, fs in trees:
             hit = tree.query(pt, predicate="intersects")
-            names.append(fs[int(hit[0])]["properties"].get("name") or "" if len(hit) else "")
+            names.append(clean(fs[int(hit[0])]["properties"].get("name")) if len(hit) else "")
         names = names[-2:]
         adm1 = names[0] if names else iso3
         adm2 = names[1] if len(names) > 1 else ""
-        out.append((adm1 or iso3, adm2, f["properties"].get("name") or f["properties"].get("unit_id") or "?"))
+        out.append((adm1 or iso3, adm2, clean(f["properties"].get("name")) or f["properties"].get("unit_id") or "?"))
     seen: dict[tuple, int] = {}
     for i, lab in enumerate(out):  # same name and parents twice: add the unit id to both
         if lab in seen:

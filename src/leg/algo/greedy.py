@@ -49,12 +49,12 @@ def greedy(inst: Instance, b: int, start=()) -> Result:
 
 
 def protected_picks(alpha: float, b: int) -> int:
-    """Number of picks checked against the global best (first ceil(alpha*b) picks).
-
-    The paper's pseudocode writes the check as |S| <= ceil(alpha*b), which would protect one
-    pick more. We protect exactly ceil(alpha*b), which is what the guarantee
-    f(S) >= (1 - e^(-alpha*beta)) * OPT needs."""
-    return math.ceil(alpha * b - 1e-12)
+    """Number of picks checked against the global best, as in the paper's pseudocode (Algorithm 2,
+    line 8): the planner's district is taken without a check only when |S| > ceil(alpha*b), so the
+    picks made at |S| = 0, 1, ..., ceil(alpha*b) are checked: ceil(alpha*b) + 1 of them (at most b).
+    Note: this protects one pick even at alpha = 0; the guarantee f(S) >= (1 - e^(-alpha*beta)) * OPT
+    still holds (more checked picks can only help it)."""
+    return min(b, math.ceil(alpha * b - 1e-12) + 1)
 
 
 def guided_greedy(inst: Instance, b: int, allocation: dict[int, int], alpha: float, beta: float,
@@ -62,9 +62,10 @@ def guided_greedy(inst: Instance, b: int, allocation: dict[int, int], alpha: flo
     """GuidedGreedy (Algorithm 2).
 
     allocation: {district id: number of facilities} proposed by the planner (the LLM).
-    The first ceil(alpha*b) picks are protected: the best cell inside a district that still has
-    budget is taken only if its gain is >= beta * (best gain anywhere); otherwise the global best
-    is taken and the allocation is not charged. Later picks always follow the allocation.
+    Line 8 of the pseudocode, literally: while |S| <= ceil(alpha*b) (ceil(alpha*b) + 1 picks), the
+    best cell inside a district that still has budget is taken only if its gain is >= beta * (best
+    gain anywhere); otherwise the global best is taken and the allocation is not charged. Later
+    picks always follow the allocation.
     If no district has budget left (or has no free candidates), the global best is taken
     ("fallback"). Guarantee: f(S) >= (1 - e^(-alpha*beta)) * OPT.
     """
@@ -80,7 +81,7 @@ def guided_greedy(inst: Instance, b: int, allocation: dict[int, int], alpha: flo
     protected = protected_picks(alpha, b)
     st = CoverageState(inst, start)
     picks = []
-    for k in range(b):
+    for k in range(b):   # k = |S| - |start|: the pseudocode starts GuidedGreedy from S = empty
         gains = st.gains()
         i_any = _argmax(gains, inst)
         in_budget = np.array([left.get(int(d), 0) > 0 for d in inst.cand_district])

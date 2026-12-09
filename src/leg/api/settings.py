@@ -31,3 +31,7 @@ class Settings:
     @property
     def advice_root(self) -> Path:
         return self.root.parent / "advice"
+
+    @property
+    def runs_root(self) -> Path:
+        return self.root.parent / "runs"

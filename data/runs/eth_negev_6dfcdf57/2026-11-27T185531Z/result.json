@@ -1,0 +1,71 @@
+{
+  "run_id": "2026-11-27T185531Z",
+  "final": "last",
+  "final_round": 5,
+  "rounds_run": 5,
+  "stopped_early": null,
+  "allocation": {
+    "Ambasel": 1,
+    "Dawunt": 1,
+    "Debresina": 1,
+    "Delanta": 1,
+    "Habru": 1,
+    "Mehal Sayint": 1,
+    "Mekdela": 1,
+    "Sayint": 1,
+    "Wadla": 1,
+    "Wegde": 1
+  },
+  "sites": [
+    2571,
+    9547,
+    760,
+    2127,
+    10327,
+    4264,
+    6294,
+    8471,
+    8078,
+    3975
+  ],
+  "coverage": 560241.737,
+  "coverage_pct": 31.05190317671264,
+  "alignment": 0.8844,
+  "scores": [
+    0.9,
+    0.9,
+    1.0,
+    1.0,
+    0.6222,
+    null
+  ],
+  "greedy": {
+    "coverage": 568052.0109999999,
+    "alignment": 0.8422,
+    "scores": [
+      0.8,
+      0.8,
+      1.0,
+      0.8889,
+      0.7222,
+      null
+    ]
+  },
+  "best_round": 1,
+  "repaired_rounds": [],
+  "rounds_placed_differently": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "retried_rounds": [],
+  "llm_calls": 9,
+  "tokens": {
+    "input": 14017,
+    "output": 11862
+  },
+  "cost_usd_estimate": 0.00733,
+  "finished_at": "2026-11-27T18:56:30+00:00"
+}

@@ -1,7 +1,7 @@
 import "./styles.css";
-import { api, ApiError, type AdviceItem, type AdviceJob, type AdviceSet, type AdviceSetRow, type AreaIn, type AreaMode, type Level, type LevelJob, type PrepJob, type PrepOutput, type SnapResp, type Config, type Country, type Geo, type Job, type JobRow, type PlanRow, type Profile, type SavedArea, type SourceSpec, type Validation } from "./api";
+import { api, ApiError, type AdviceItem, type AdviceJob, type AdviceSet, type AdviceSetRow, type AreaIn, type AreaMode, type DistrictN, type Level, type LevelJob, type LoopJob, type LoopOptions, type LoopRound, type LoopRunRow, type LoopSetting, type PrepJob, type PrepOutput, type RunView, type SnapResp, type Config, type Country, type Geo, type Job, type JobRow, type PlanRow, type Profile, type SavedArea, type SourceSpec, type Validation } from "./api";
 import { hydrateIcons, icon } from "./icons";
-import { AreaMap, type Tool } from "./map";
+import { AreaMap, type PlanLayer, type Tool } from "./map";
 
 // ── state ────────────────────────────────────────────────────────────
 const S = {
@@ -71,6 +71,23 @@ const S = {
     sets: [] as AdviceSetRow[],
     rechecking: false,
     showUpload: false,
+    jobBudget: 0,                      // the budget sent with the running job
+    budgets: {} as Record<string, number>, // advice key -> the budget its example plans used (sets read in this session)
+  },
+  loop: {
+    options: null as LoopOptions | null,
+    values: {} as Record<string, string>,  // the settings form, as typed, per setting key
+    budgetFor: "",                         // the advice set the budget field was prefilled for
+    settingsOpen: null as boolean | null,  // null: open until a run is shown
+    job: null as LoopJob | null,
+    jobId: "",
+    starting: false,
+    error: "",
+    note: "",
+    run: null as RunView | null,           // the run on screen: the live one, or an earlier one
+    selected: null as number | null,       // the round shown on the map instead of the final answer
+    runs: [] as LoopRunRow[],
+    runsFor: "",
   },
 };
 const PREP_NEEDS = ["worldpop", "boundaries", "friction"]; // what preprocessing reads besides facilities
@@ -1267,7 +1284,7 @@ async function startAdvice(filename: string, text: string): Promise<void> {
   A.starting = true; A.error = ""; setPanel("fetch", false); setPanel("prep", false); panels.advice = true; renderAdvice();
   try {
     const r = await api.advice({ filename, text, area_id, run_id, budget: A.budget });
-    A.jobId = r.job_id; A.sentText = text; A.runId = run_id;
+    A.jobId = r.job_id; A.sentText = text; A.runId = run_id; A.jobBudget = A.budget;
     A.job = { status: "queued", stage: null, stage_label: "", stage_index: 0, stages: 5, stage_done: 0, stage_total: 0, elapsed_s: 0, error: null, key: null, result: null };
     announce("Reading your advice.");
   } catch (e) {
@@ -1291,6 +1308,7 @@ async function pollAdvice(): Promise<void> {
     A.job = j;
     if (j.status === "done" && j.result) {
       A.result = j.result; A.editor = null; A.showUpload = false; adviceStage = ""; panels.advice = true; resetAdviceList();
+      if (A.jobBudget) A.budgets[j.result.key] = A.jobBudget;
       const u = j.result.items.filter((i) => i.used).length;
       announce(`Advice read: ${u} of ${j.result.items.length} will be scored.`);
       loadAdviceSets();
@@ -1388,7 +1406,7 @@ function renderAdvice(): void {
   const el = $("advice");
   const id = prepArea();
   el.hidden = !id;
-  if (el.hidden) return;
+  if (el.hidden) { renderPlan(); return; }
   const run = adviceRun();
   const running = adviceRunning();
   const listTop = document.getElementById("adv-list")?.scrollTop ?? 0;
@@ -1458,7 +1476,7 @@ function renderAdvice(): void {
       </div>
       <ol class="adv-list" id="adv-list" aria-label="Advice, in file order">${adviceListRows(r)}</ol></div>`);
   }
-  if (run || A.result) parts.push(`<div class="adv-next"><button class="btn btn-block" type="button" disabled aria-describedby="adv-next-why">Continue to planning</button><p class="hint" id="adv-next-why">Coming next. Advice never blocks planning: what isn't scored is still read by the planner.</p></div>`);
+  if (run || A.result) parts.push(`<div class="adv-next"><button class="btn btn-block" type="button" id="adv-plan" ${planAdvice() ? "" : "disabled"} aria-describedby="adv-next-why">Continue to planning</button><p class="hint" id="adv-next-why">Advice never blocks planning: what isn't scored is still read by the planner.</p></div>`);
   const others = A.sets.filter((x) => x.key !== A.result?.key);
   if (others.length) parts.push(`<details class="advanced" data-keep="adv-sets"><summary><span class="ic">${icon("chevron")}</span>Earlier advice sets (${others.length})</summary>
     <ul class="runs">${others.map((x) => `<li><button class="link" type="button" data-adv-open="${esc(x.key)}">${esc(x.file)}</button><span>${esc(when(x.created_at))}</span>
@@ -1474,6 +1492,7 @@ function renderAdvice(): void {
     const start = lines.slice(0, A.editor.line).reduce((n, l) => n + l.length + 1, 0);
     ta.focus(); ta.setSelectionRange(start, start + (lines[A.editor.line]?.length ?? 0));
   }
+  renderPlan();
 }
 
 function openEditor(line: number): void {
@@ -1504,6 +1523,7 @@ $("advice").addEventListener("click", async (e) => {
     A.editor = { text, line: -1 }; startAdvice(name, text); A.editor = null; return;
   }
   if (t.closest("#adv-new")) { A.showUpload = true; renderAdvice(); return; }
+  if (t.closest("#adv-plan")) { openPlanning(); return; }
   if (t.closest("#adv-recheck") && A.result) {
     A.rechecking = true; renderAdvice();
     try { A.result = await api.adviceRecheck(A.result.key); announce("Checked again."); } catch (err) { A.error = (err as Error).message; }
@@ -1547,6 +1567,400 @@ $("advice").addEventListener("drop", (e) => {
   if (!f) return;
   e.preventDefault(); document.getElementById("adv-drop")?.classList.remove("over");
   chooseAdviceFile(f);
+});
+
+// ── planning: the paper's loop (Algorithm 1). Round 0 is the plain greedy placement; in each later round the
+// model moves facilities between districts, GuidedGreedy places them, and a review feeds the next round. ──
+const L = S.loop;
+panels.how = false; // "How the algorithm got here" starts collapsed: the user scrolls down to it
+const loopRunning = () => L.starting || (!!L.jobId && (!L.job || L.job.running || (L.job.status !== "done" && L.job.status !== "failed")));
+const sameRun = (path: string | undefined, area: string, run: string) => !!path && path.replace(/\\/g, "/").replace(/\/+$/, "").endsWith(`/${area}/${run}`);
+const signed = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(x).toFixed(1)}`;
+const signedInt = (x: number) => (x ? `${x < 0 ? "−" : "+"}${fmtInt(Math.abs(x))}` : "0");
+const score = (x: number | null | undefined) => (x == null ? "not scored" : x.toFixed(2));
+const usd = (x: number) => `$${x.toFixed(4)}`;
+const choiceText = (s: LoopSetting, v: unknown) => s.labels?.[String(v)] ?? String(v);
+const modelName = (id: string) => { const s = L.options?.settings.find((x) => x.choices?.includes(id) && x.labels?.[id]); return s ? choiceText(s, id) : id; };
+
+/** The advice set planning will use: the one on screen, when it was made for the current preprocessing run. */
+function planAdvice(): { key: string; area_id: string; run_id: string } | null {
+  const r = A.result, area_id = prepArea(), run_id = adviceRun();
+  if (!r || !area_id || !run_id || adviceRunning() || !sameRun(r.prep_run, area_id, run_id)) return null;
+  return { key: r.key, area_id, run_id };
+}
+function planLockReason(): string {
+  if (planAdvice()) return "";
+  if (!adviceRun()) return "Prepare the data, then read the expert advice.";
+  if (adviceRunning()) return "The advice is being read.";
+  if (A.result) return "The advice set on screen was made for another preprocessing run. Read it again for this run, or open a set made for it under Earlier advice sets.";
+  return "Read the expert advice for this preprocessing run, or open an earlier advice set made for it.";
+}
+
+function openPlanning(): void {
+  setPanel("advice", false); setPanel("plan", true);
+  $("plan").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  ($("plan").querySelector<HTMLElement>("[data-setting], #plan-run:not(:disabled)"))?.focus({ preventScroll: true });
+}
+
+async function loadLoopOptions(): Promise<void> {
+  try { L.options = await api.loopOptions(); } catch (e) { L.error = `Couldn't load the planning settings: ${(e as Error).message}`; }
+  renderPlan();
+}
+
+/** Defaults from the server, then the budget the advice was read with (once per advice set, when known). */
+function loopValues(): void {
+  for (const s of L.options?.settings ?? []) if (!(s.key in L.values)) L.values[s.key] = String(s.default);
+  const ad = planAdvice();
+  if (!ad || L.budgetFor === ad.key) return;
+  L.budgetFor = ad.key;
+  const b = A.budgets[ad.key];
+  if (b && L.options?.settings.some((s) => s.key === "budget")) L.values.budget = String(b);
+}
+
+function settingValue(s: LoopSetting): { value: number | string | null; error: string } {
+  const raw = (L.values[s.key] ?? "").trim();
+  if (s.type === "choice") return (s.choices ?? []).includes(raw) ? { value: raw, error: "" } : { value: null, error: "Pick one of the options." };
+  const n = Number(raw);
+  if (!raw || !Number.isFinite(n)) return { value: null, error: "Enter a number." };
+  if (s.type === "int" && !Number.isInteger(n)) return { value: null, error: "Enter a whole number." };
+  if ((s.min != null && n < s.min) || (s.max != null && n > s.max)) return { value: null, error: rangeText(s, "Use a value") + "." };
+  return { value: n, error: "" };
+}
+function rangeText(s: LoopSetting, lead = ""): string {
+  const r = s.min != null && s.max != null ? `from ${s.min} to ${s.max}` : s.min != null ? `of at least ${s.min}` : s.max != null ? `of at most ${s.max}` : "";
+  return r ? `${lead} ${r}`.trim() : "";
+}
+const isPaper = (s: LoopSetting) => s.paper != null && (s.type === "choice" ? L.values[s.key] === String(s.paper) : Number(L.values[s.key]) === Number(s.paper));
+
+function settingField(s: LoopSetting, locked: boolean): string {
+  const v = L.values[s.key] ?? "", { error } = settingValue(s), id = `plan-f-${s.key}`;
+  const showErr = !!error && !locked;
+  const paper = s.paper == null ? "" : `<span class="pf-paper${isPaper(s) ? " match" : ""}">paper: ${esc(s.type === "choice" ? choiceText(s, s.paper) : s.paper)}</span>`;
+  const control = s.type === "choice"
+    ? `<select class="input select" id="${id}" data-setting="${esc(s.key)}" aria-describedby="${id}-h" ${locked ? "disabled" : ""}>${(s.choices ?? []).map((c) =>
+      `<option value="${esc(c)}" ${c === v ? "selected" : ""}>${esc(choiceText(s, c))}</option>`).join("")}</select>`
+    : `<input class="input" id="${id}" data-setting="${esc(s.key)}" inputmode="${s.type === "int" ? "numeric" : "decimal"}" value="${esc(v)}" autocomplete="off"
+        aria-describedby="${id}-h${showErr ? ` ${id}-e` : ""}" ${showErr ? 'aria-invalid="true"' : ""} ${locked ? "disabled" : ""} />`;
+  const range = s.type === "choice" ? "" : rangeText(s, "Allowed:");
+  return `<div class="pf-row${s.type === "choice" ? " wide" : ""}"><div class="pf-head"><label class="pf-name" for="${id}">${esc(s.label)}</label>${paper}</div>${control}
+    <p class="pf-help" id="${id}-h">${esc(s.help)}${range ? ` <span class="nowrap">${esc(range)}.</span>` : ""}</p>
+    ${showErr ? `<p class="field-error" id="${id}-e"><span class="ic">${icon("alert")}</span>${esc(error)}</p>` : ""}</div>`;
+}
+
+async function startLoop(): Promise<void> {
+  const ad = planAdvice(), opts = L.options;
+  if (!ad || !opts || loopRunning()) return;
+  const settings: Record<string, unknown> = {};
+  for (const s of opts.settings) {
+    const v = settingValue(s);
+    if (v.error) return;
+    settings[s.key] = v.value;
+  }
+  L.starting = true; L.error = ""; L.note = ""; L.jobId = ""; L.job = null; L.run = null; L.selected = null; L.settingsOpen = false;
+  setPanel("fetch", false); setPanel("prep", false); setPanel("advice", false); panels.plan = true;
+  planMap(); renderPlan();
+  try {
+    L.jobId = (await api.loop({ area_id: ad.area_id, run_id: ad.run_id, advice_key: ad.key, settings })).job_id;
+    announce("Planning started.");
+  } catch (e) {
+    const err = e as ApiError;
+    const busy = (err.detail as { detail?: { job_id?: string } })?.detail?.job_id;
+    if (err.status === 409 && busy) { L.jobId = busy; announce("A planning run is already going; following it."); }
+    else L.error = err.message;
+  }
+  L.starting = false;
+  renderPlan();
+  if (L.jobId) pollLoop();
+}
+
+let loopTimer = 0, loopStage = "";
+async function pollLoop(): Promise<void> {
+  clearTimeout(loopTimer);
+  if (!L.jobId) return;
+  try {
+    const j = await api.loopJob(L.jobId);
+    const was = L.job?.status;
+    if (j.running && j.stage && `${j.round}:${j.stage}` !== loopStage) { loopStage = `${j.round}:${j.stage}`; announce(`Round ${j.round} of ${j.rounds}: ${j.stage_label}.`); }
+    L.job = j; L.error = "";
+    if (j.run) L.run = j.run;
+    if (!j.running && j.status === "done" && was !== "done") {
+      loopStage = ""; panels.plan = true;
+      const f = L.run?.final;
+      announce(f ? `Planning finished: ${fmtInt(f.coverage)} people newly within reach, ${signed(f.vs_greedy_pct)}% against greedy.` : "Planning finished.");
+      planMap(true); loadLoopRuns(true);
+    } else if (!j.running && j.status === "failed" && was !== "failed") {
+      loopStage = ""; announce("Planning failed."); loadLoopRuns(true);
+    } else planMap();
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) {
+      // the server restarted: the job is gone, its rounds are saved; show the newest saved run instead
+      L.jobId = ""; L.job = null;
+      L.note = "This run is no longer followed: the server was restarted. Showing the newest saved run.";
+      await loadLoopRuns(true);
+      if (L.runs[0]) await openLoopRun(L.runs[0].area_id, L.runs[0].run_id);
+    } else L.error = `Lost contact with the server: ${(e as Error).message} Still trying.`;
+  }
+  renderPlan();
+  if (L.jobId && loopRunning()) loopTimer = window.setTimeout(pollLoop, 1000);
+}
+
+async function loadLoopRuns(force = false): Promise<void> {
+  const area = prepArea(), run = adviceRun(), k = `${area}/${run}`;
+  if (!area || !run || (!force && L.runsFor === k)) return;
+  if (L.runsFor !== k) L.runs = [];
+  L.runsFor = k;
+  try { L.runs = (await api.loopRuns(area, run)).runs; } catch { L.runs = []; }
+  renderPlan();
+}
+
+async function openLoopRun(area: string, runId: string): Promise<void> {
+  try {
+    L.run = await api.loopRun(area, runId); L.selected = null; L.error = ""; panels.plan = true;
+    planMap(true);
+    announce(`Showing planning run ${runId}.`);
+  } catch (e) { L.error = (e as Error).message; }
+  renderPlan();
+}
+
+/** The map: the final answer's sites (or the selected round's) as green pins, plus existing facilities and the greedy start. */
+let mapped = "";
+function planMap(fit = false): void {
+  const r = L.run;
+  const round = r && L.selected != null ? r.rounds.find((x) => x.round === L.selected) ?? null : null;
+  const sites = round ? round.sites : r?.final?.sites ?? [];
+  const key = r ? `${r.area_id}/${r.run_id}:${r.status}:${L.selected}:${r.rounds.length > 0}` : "";
+  if (key !== mapped || fit) {
+    mapped = key;
+    map.setPlan(r ? { sites, title: round ? `New facility (round ${round.round})` : "New facility", existing: r.existing, greedy: r.greedy?.sites ?? [] } : null);
+    if (fit && sites.length) map.fitPoints(sites);
+    renderLayersPanel();
+  }
+  const chip = $("round-chip");
+  chip.hidden = !round;
+  if (round) chip.innerHTML = `<span>Showing round ${round.round}</span><button type="button" class="chip-x" id="round-chip-x" aria-label="${r?.final ? "Back to the final answer" : "Stop showing this round"}"><span class="ic">${icon("x")}</span></button>`;
+}
+$("round-chip").addEventListener("click", (e) => {
+  if (!(e.target as HTMLElement).closest("#round-chip-x")) return;
+  L.selected = null; planMap(); renderPlanHow();
+  announce(L.run?.final ? "Showing the final answer on the map." : "Round hidden from the map.");
+});
+
+/** innerHTML re-renders replace controls: put focus (and a text field's caret) back where it was. */
+function keepFocusIn(el: HTMLElement, render: () => void): void {
+  const a = document.activeElement as HTMLInputElement | null;
+  const inside = !!a && el.contains(a);
+  const key = inside ? (["id", "data-round", "data-loop-run", "data-copy-prompt"].map((k) => [k, a!.getAttribute(k)] as const).find(([, v]) => v) ?? null) : null;
+  const caret = inside && a instanceof HTMLInputElement ? [a.selectionStart, a.selectionEnd] : null;
+  const scrolls = [...el.querySelectorAll<HTMLElement>("[data-scroll]")].map((x) => [x.dataset.scroll!, x.scrollTop] as const);
+  render();
+  for (const [k, top] of scrolls) { const x = el.querySelector<HTMLElement>(`[data-scroll="${k}"]`); if (x) x.scrollTop = top; }
+  if (!key || document.activeElement !== document.body) return;
+  const [k, v] = key;
+  const next = el.querySelector<HTMLInputElement>(k === "id" ? `#${CSS.escape(v!)}` : `[${k}="${CSS.escape(v!)}"]`);
+  if (!next || next.disabled) return;
+  next.focus({ preventScroll: true });
+  if (caret && caret[0] != null && next instanceof HTMLInputElement) next.setSelectionRange(caret[0], caret[1]);
+}
+
+function planResult(r: RunView): string {
+  const f = r.final, sm = r.summary, c = r.config;
+  const head = `<h3 class="adv-title">Result</h3><p class="prep-time">Run <span class="mono">${esc(r.run_id)}</span> · ${esc(modelName(c.model))} · ${fmtInt(c.budget)} new facilities · ${fmtInt(c.rounds)} rounds</p>`;
+  if (!f) return `<div class="plan-result">${head}<p class="hint">${r.status === "running" ? "The result appears after the last round. Rounds show in “How the algorithm got here” below as they finish."
+    : "This run stopped before its last round, so it has no final answer. Its rounds are below."}</p></div>`;
+  const best = sm && sm.best_round !== f.round ? ` · best round: ${sm.best_round}` : "";
+  return `<div class="plan-result">${head}
+    <dl class="prep-figs plan-figs">
+      <div class="wide"><dt>People newly within reach</dt><dd>${fmtInt(f.coverage)} <small>${f.coverage_pct.toFixed(1)}% of those not covered today</small></dd></div>
+      <div><dt>vs greedy (round 0)</dt><dd class="${f.vs_greedy_pct < 0 ? "neg" : ""}">${signed(f.vs_greedy_pct)}%</dd></div>
+      <div><dt>Advice score</dt><dd>${f.alignment.toFixed(2)}</dd></div>
+    </dl>
+    <p class="plan-final">Final answer: round ${f.round} (${esc(f.rule)})${best}</p>
+    <table class="adv-table plan-scores"><thead><tr><th scope="col">Advice</th><th scope="col" class="num">Score</th></tr></thead>
+      <tbody>${c.advice.map((t, i) => `<tr><td>${esc(t)}</td><td class="num${f.scores[i] == null ? " none" : ""}">${score(f.scores[i])}</td></tr>`).join("")}</tbody></table>
+    ${sm ? `<p class="prep-time">${fmtInt(sm.llm_calls)} model call${sm.llm_calls === 1 ? "" : "s"} · ${fmtInt(sm.tokens.input)} input + ${fmtInt(sm.tokens.output)} output tokens · ${usd(sm.cost_usd_estimate)} estimated cost</p>` : ""}
+  </div>`;
+}
+
+function renderPlan(): void {
+  const el = $("plan"), id = prepArea();
+  if (L.run && L.run.area_id !== id && !loopRunning()) { L.run = null; L.selected = null; planMap(); }
+  el.hidden = !id;
+  if (el.hidden) { renderPlanHow(); return; }
+  loadLoopRuns();   // once per preprocessing run
+  loopValues();
+  const lock = planLockReason(), busy = loopRunning(), j = L.job, opts = L.options;
+  const locked = !!lock || busy;
+  const parts: string[] = [];
+  if (lock) parts.push(`<div class="note info"><span class="ic">${icon("info")}</span><b>Available once the advice is ready</b><p>${esc(lock)}</p></div>`);
+  // settings, built from the server's list
+  const open = L.settingsOpen ?? !L.run;
+  const anyPaper = !!opts?.settings.some((s) => s.paper != null);
+  parts.push(`<details class="plan-set${lock ? " locked" : ""}" id="plan-settings" ${open ? "open" : ""}><summary><span class="ic">${icon("chevron")}</span>Settings</summary>
+    ${opts ? `<div class="plan-set-top"><p class="hint">“paper” marks the value the paper uses, where it states one.</p>
+      ${anyPaper ? `<button class="btn btn-sm btn-quiet" type="button" id="plan-paper" ${locked ? "disabled" : ""}>Use the paper's settings</button>` : ""}</div>
+      <div class="plan-form">${opts.settings.map((s) => settingField(s, locked)).join("")}</div>` : `<p class="hint">${L.error ? "" : "Loading the settings…"}</p>`}</details>`);
+  // run
+  const bad = opts ? opts.settings.filter((s) => settingValue(s).error) : [];
+  const why = lock ? "" : busy ? "A run is going. Wait for it to finish." : !opts ? "" : bad.length ? `Fix ${bad.map((s) => s.label).join(", ")} first.` : "";
+  parts.push(`<button class="btn btn-primary btn-block" type="button" id="plan-run" ${lock || busy || !opts || bad.length ? "disabled" : ""} aria-describedby="plan-why">${busy ? "Planning…" : "Run planning"}</button>
+    ${why ? `<p class="why" id="plan-why">${esc(why)}</p>` : `<p class="why" id="plan-why" hidden></p>`}
+    ${L.error ? `<p class="field-error" role="alert"><span class="ic">${icon("alert")}</span>${esc(L.error)}</p>` : ""}
+    <p class="hint">Nothing can be cancelled: a run goes on until its last round.</p>`);
+  // progress
+  if (busy) {
+    const n = j?.rounds ?? 0, i = j?.round ?? 0, p = n ? Math.round((100 * i) / n) : 0;
+    parts.push(`<div class="prep-bar" role="progressbar" aria-label="Planning" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${i}" aria-valuetext="Round ${i} of ${n}"><i style="width:${p}%"></i></div>
+      <p class="prep-step">${j ? `Round ${i} of ${n} · ${esc(j.stage_label || "Starting…")} · ${secs(j.elapsed_s)}` : "Starting…"}</p>`);
+  } else if (j?.status === "failed") {
+    parts.push(`<div class="note block" role="alert"><span class="ic">${icon("alert")}</span><b>Planning failed</b><p>${esc((j.error ?? "").split("\n")[0])}</p>
+      ${j.run ? `<p>The rounds that finished are saved and shown below.</p>` : ""}</div>`);
+  }
+  if (L.note) parts.push(`<p class="quiet"><span class="ic">${icon("info")}</span>${esc(L.note)}</p>`);
+  if (L.run) parts.push(planResult(L.run));
+  // earlier runs of this preprocessing run, newest first
+  const runs = L.runsFor === `${id}/${adviceRun()}` ? L.runs : [];
+  if (runs.length) parts.push(`<details class="advanced" data-keep="plan-runs"><summary><span class="ic">${icon("chevron")}</span>Earlier runs (${runs.length})</summary>
+    <ul class="plan-runs">${runs.map((x) => {
+      const shown = L.run?.run_id === x.run_id && L.run.area_id === x.area_id;
+      return `<li><button type="button" data-loop-run="${esc(x.run_id)}" data-area="${esc(x.area_id)}" ${busy ? "disabled" : ""} ${shown ? 'aria-current="true"' : ""}>
+        <span class="pr-run-top"><span class="mono">${esc(x.run_id)}</span>${shown ? `<span class="hint">shown</span>` : ""}<span class="stamp ${x.status === "done" ? "ok" : "muted"}">${x.status === "done" ? "Done" : "Incomplete"}</span></span>
+        <span class="pr-run-sub">${fmtInt(x.budget)} new facilities · ${fmtInt(x.rounds)} rounds · ${esc(modelName(x.model))}</span>
+        ${x.status === "done" && x.coverage_pct != null ? `<span class="pr-run-sub">${x.coverage_pct.toFixed(1)}% of those not covered · <span class="${(x.vs_greedy_pct ?? 0) < 0 ? "neg" : ""}">${signed(x.vs_greedy_pct ?? 0)}% vs greedy</span> · score ${score(x.alignment)} · ${usd(x.cost_usd_estimate ?? 0)}</span>` : ""}
+      </button></li>`;
+    }).join("")}</ul></details>`);
+  const f = L.run?.final;
+  const psum = busy ? (j ? `round ${j.round} of ${j.rounds}` : "starting…") : j?.status === "failed" ? "failed"
+    : f ? `${fmtInt(f.coverage)} reached · ${signed(f.vs_greedy_pct)}% vs greedy` : lock ? "after the advice" : "ready";
+  keepFocusIn(el, () => { el.innerHTML = panelHtml("plan", "Planning", psum, parts.join("")); });
+  renderPlanHow();
+}
+
+$("plan").addEventListener("click", (e) => {
+  const t = e.target as HTMLElement;
+  if (t.closest("#plan-run")) { startLoop(); return; }
+  if (t.closest("#plan-paper") && L.options) {
+    const set = L.options.settings.filter((s) => s.paper != null);
+    for (const s of set) L.values[s.key] = String(s.paper);
+    renderPlan();
+    announce(`Set ${set.map((s) => `${s.label} to ${choiceText(s, s.paper)}`).join(", ")}.`);
+    return;
+  }
+  const r = t.closest<HTMLElement>("[data-loop-run]");
+  if (r && !loopRunning()) openLoopRun(r.dataset.area!, r.dataset.loopRun!);
+});
+$("plan").addEventListener("input", (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t.dataset.setting && t.tagName === "INPUT") { L.values[t.dataset.setting] = t.value; renderPlan(); }
+});
+$("plan").addEventListener("change", (e) => {
+  const t = e.target as HTMLSelectElement;
+  if (t.dataset.setting && t.tagName === "SELECT") { L.values[t.dataset.setting] = t.value; renderPlan(); }
+});
+$("plan").addEventListener("toggle", (e) => {
+  const d = e.target as HTMLDetailsElement;
+  if (d.id === "plan-settings") L.settingsOpen = d.open;
+}, true);
+
+// ── "How the algorithm got here": one row per round; a selected round opens its detail and shows on the map ──
+function movedText(m: LoopRound["moved"]): string {
+  if (!m) return "greedy start";
+  if (!m.from.length && !m.to.length) return "no change";
+  const part = (xs: DistrictN[], sign: string) => xs.map((x) => `${esc(x.district)} ${sign}${x.n}`).join(", ");
+  return `${part(m.from, "−")} → ${part(m.to, "+")}`;
+}
+
+function roundRow(r: RunView, x: LoopRound): string {
+  const sel = L.selected === x.round, fin = r.final?.round === x.round, best = r.summary?.best_round === x.round;
+  const marks = [fin ? `<span class="stamp carbon">Final</span>` : "", best ? `<span class="stamp">Best</span>` : "",
+    Object.keys(x.placed_differently ?? {}).length ? `<span class="stamp warn">Placed differently</span>` : "",
+    x.attempts.length > 1 ? `<span class="stamp muted">Asked again</span>` : "",
+    x.repairs.length ? `<span class="stamp warn">Repaired</span>` : ""].join("");
+  return `<li class="pr${sel ? " open" : ""}${fin ? " final" : ""}">
+    <button type="button" class="pr-head" data-round="${x.round}" aria-expanded="${sel}" ${sel ? `aria-controls="pr-body-${x.round}"` : ""}>
+      <span class="pr-no"><span class="sr-only">Round </span>${x.round}</span>
+      <span class="pr-moved">${movedText(x.moved)}</span>
+      <span class="pr-fig"><span class="sr-only">, people reached </span>${fmtInt(x.coverage)}</span>
+      <span class="pr-fig"><span class="sr-only">, change against the previous round </span>${x.coverage_change == null ? "—" : signedInt(x.coverage_change)}</span>
+      <span class="pr-fig${x.vs_greedy_pct < 0 ? " neg" : ""}"><span class="sr-only">, against greedy </span>${x.round === 0 ? "—" : `${signed(x.vs_greedy_pct)}%`}</span>
+      <span class="pr-fig"><span class="sr-only">, advice score </span>${x.alignment.toFixed(2)}</span>
+      ${marks ? `<span class="pr-flags">${marks}</span>` : ""}
+    </button>${sel ? roundDetail(r, x) : ""}</li>`;
+}
+
+function roundDetail(r: RunView, x: LoopRound): string {
+  const prev = r.rounds.find((y) => y.round === x.round - 1) ?? null;
+  // districts this round touches first (file order kept within each group), then the rest
+  const all = r.config.districts?.length ? r.config.districts : Object.keys(x.placed);
+  const touched = (d: string) => !!(x.asked[d] || x.placed[d] || (prev && (prev.placed[d] ?? 0) !== (x.placed[d] ?? 0)));
+  const names = [...all.filter(touched), ...all.filter((d) => !touched(d))];
+  const firstRest = all.filter(touched).length;
+  let diffs = 0;
+  const rows = names.map((d, i) => {
+    const asked = x.asked[d] ?? 0, placed = x.placed[d] ?? 0, change = prev ? placed - (prev.placed[d] ?? 0) : null;
+    const after = x.per_district[d]?.coverage_after_pct, diff = asked !== placed;
+    if (diff) diffs++;
+    const cls = [diff ? "diff" : "", i === firstRest && i > 0 ? "rest" : ""].filter(Boolean).join(" ");
+    return `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${esc(d)}${diff ? `<span class="sr-only"> (placed differently)</span>` : ""}</th><td class="num">${asked}</td><td class="num">${placed}</td>
+      <td class="num">${change == null ? "—" : signedInt(change)}</td><td class="num">${after == null ? "—" : `${after.toFixed(1)}%`}</td></tr>`;
+  }).join("");
+  const alloc = (a: Record<string, number>) => Object.entries(a).filter(([, n]) => n).map(([d, n]) => `${esc(d)} ${n}`).join(" · ") || "no facilities";
+  const pr = Array.isArray(x.prompts) ? {} as { planner?: string; review?: string } : x.prompts;
+  const viewer = (k: "planner" | "review", title: string) => pr[k] ? `<details class="adv-more" data-keep="pp-${esc(r.run_id)}-${x.round}-${k}"><summary><span class="ic">${icon("chevron")}</span>${title}</summary>
+      <div class="pr-prompt-tools"><button class="btn btn-sm btn-quiet" type="button" data-copy-prompt="${k}"><span class="ic">${icon("copy")}</span>Copy</button></div>
+      <pre class="code pr-prompt" tabindex="0" data-scroll="prompt-${k}">${esc(pr[k])}</pre></details>` : "";
+  const spent = [x.tokens ? `${fmtInt(x.tokens.input)} input + ${fmtInt(x.tokens.output)} output tokens` : "", x.seconds != null ? `${x.seconds.toFixed(1)} s` : ""].filter(Boolean).join(" · ");
+  return `<div class="pr-body" id="pr-body-${x.round}">
+    ${x.round === 0 ? `<p class="hint">Round 0 is the plain greedy placement, with no model call. Every later round starts from the one before.</p>` : ""}
+    <p class="adv-cap">Allocation</p><p class="hint">Districts with new facilities in this round or the one before come first.</p>
+    <div class="pr-alloc" data-scroll="alloc"><table class="adv-table"><thead><tr><th scope="col">District</th><th scope="col" class="num">Asked</th><th scope="col" class="num">Placed</th>
+      <th scope="col" class="num">vs prev.</th><th scope="col" class="num">Coverage after</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${diffs ? `<p class="quiet"><span class="ic">${icon("info")}</span>Tinted rows: placed differently from what the model asked.</p>` : ""}
+    <p class="adv-cap">Advice scores</p>
+    <table class="adv-table plan-scores"><tbody>${r.config.advice.map((t, i) => `<tr><td>${esc(t)}</td><td class="num${x.scores[i] == null ? " none" : ""}">${score(x.scores[i])}</td></tr>`).join("")}</tbody></table>
+    ${x.feedback ? `<p class="adv-cap">Review of this round</p><p class="pr-review">${esc(x.feedback)}</p>
+      ${x.feedback_note ? `<p class="quiet"><span class="ic">${icon("info")}</span>${esc(x.feedback_note)}</p>` : ""}
+      <p class="hint">The model reads this review in the next round.</p>` : ""}
+    ${x.attempts.length > 1 ? `<p class="adv-cap">Attempts</p><ol class="pr-attempts">${x.attempts.map((a) => `<li><span>${alloc(a.allocation)}</span>${a.errors.length
+      ? `<ul class="adv-checks">${a.errors.map((er) => `<li class="err">${esc(er)}</li>`).join("")}</ul>` : `<span class="pr-used">used</span>`}</li>`).join("")}</ol>` : ""}
+    ${x.repairs.length ? `<p class="adv-cap">Repairs</p><ul class="adv-checks">${x.repairs.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    ${viewer("planner", "Prompt sent to the model")}${viewer("review", "Review prompt")}
+    ${x.round > 0 && !pr.planner && !pr.review ? `<p class="hint">The prompts weren't saved for this run.</p>` : ""}
+    ${spent ? `<p class="prep-time">${spent}</p>` : ""}
+  </div>`;
+}
+
+let howSig = "";
+function renderPlanHow(): void {
+  const el = $("plan-how"), r = L.run;
+  el.hidden = !r || $("plan").hidden;
+  if (!r || el.hidden) { howSig = ""; return; }
+  const sig = `${r.area_id}/${r.run_id}|${r.status}|${r.rounds.length}|${L.selected}`;
+  if (sig === howSig) return;   // polls repeat the same run: only re-render when a round lands
+  howSig = sig;
+  const last = r.rounds[r.rounds.length - 1]?.round ?? 0;
+  const sum = r.status === "running" ? `live · ${r.rounds.length ? `round ${last} done` : "starting"}` : r.rounds.length ? `rounds 0–${last}` : "no rounds";
+  const body = r.rounds.length ? `<p class="hint">Round 0 is the plain greedy placement. In every later round the model moves facilities between districts and GuidedGreedy places them. Select a round to see it on the map.</p>
+    <div class="pr-cols" aria-hidden="true"><span>#</span><span class="pr-moved">Moved (from → to)</span><span>People reached</span><span>vs prev. round</span><span>vs greedy</span><span>Advice score</span></div>
+    <ol class="plan-rounds" aria-label="Rounds">${r.rounds.map((x) => roundRow(r, x)).join("")}</ol>`
+    : `<p class="hint">Round 0 (the greedy start) shows here when it is done.</p>`;
+  keepFocusIn(el, () => { el.innerHTML = panelHtml("how", "How the algorithm got here", sum, body); });
+}
+
+$("plan-how").addEventListener("click", async (e) => {
+  const t = e.target as HTMLElement;
+  const row = t.closest<HTMLElement>("[data-round]");
+  if (row) {
+    const n = Number(row.dataset.round);
+    L.selected = L.selected === n ? null : n;
+    planMap(); renderPlanHow();
+    announce(L.selected == null ? (L.run?.final ? "Showing the final answer on the map." : "Round hidden from the map.") : `Showing round ${n} on the map.`);
+    return;
+  }
+  const c = t.closest<HTMLElement>("[data-copy-prompt]");
+  const x = L.run?.rounds.find((y) => y.round === L.selected);
+  if (c && x && !Array.isArray(x.prompts)) {
+    try { await navigator.clipboard.writeText(x.prompts[c.dataset.copyPrompt as "planner" | "review"] ?? ""); announce("Prompt copied."); } catch { announce("Couldn't copy: select the prompt text instead."); }
+  }
 });
 
 async function startFetch(only?: string[]): Promise<void> {
@@ -1733,7 +2147,10 @@ const legend = {
   full: `<svg width="26" height="14" aria-hidden="true"><rect x="2" y="2" width="22" height="10" fill="url(#lg-h)" style="stroke:var(--ink)" stroke-width="2"/></svg>`,
   partial: `<svg width="26" height="14" aria-hidden="true"><rect x="2" y="2" width="22" height="10" fill="none" style="stroke:var(--ink)" stroke-width="2" stroke-dasharray="3 2"/></svg>`,
   facilities: `<svg width="26" height="14" aria-hidden="true"><rect x="9" y="3" width="8" height="8" transform="rotate(45 13 7)" style="fill:var(--ink)" stroke="#fff"/></svg>`,
+  pin: `<svg width="26" height="14" aria-hidden="true"><path d="M13 13.5 9.3 8.4A4.6 4.6 0 1 1 16.7 8.4Z" style="fill:var(--ok)" stroke="#fff" stroke-width="1.2"/><circle cx="13" cy="5.6" r="1.6" fill="#fff"/></svg>`,
+  ring: `<svg width="26" height="14" aria-hidden="true"><circle cx="13" cy="7" r="5" fill="none" style="stroke:var(--ink-3)" stroke-width="2"/></svg>`,
 };
+const planOn: Record<PlanLayer, boolean> = { new: true, existing: true, greedy: false };
 const layerOn = { area: true, districts: true, facilities: true, snap: true };
 function renderLayersPanel(): void {
   const p = $("map-layers");
@@ -1752,7 +2169,18 @@ function renderLayersPanel(): void {
     ${row("districts", `Districts${S.layers.hasDistricts ? ` · ${S.layers.districts}` : ""} (outline, named)`, S.layers.hasDistricts, "fetch districts to see them")}
     ${freeLegend}
     ${row("snap", "Whole districts: included (hatched) · not (dotted) · snapped outline (solid)", S.mode === "snap" && !!S.snap?.districts.length, S.mode === "snap" ? "draw an area to see them" : "only in whole-district mode")}
-    ${row("facilities", `Facilities${S.layers.hasFacilities ? ` · ${S.layers.facilities}` : ""} (diamonds; circles = clusters)`, S.layers.hasFacilities, "fetch facilities to see them")}${base}`;
+    ${row("facilities", `Facilities${S.layers.hasFacilities ? ` · ${S.layers.facilities}` : ""} (diamonds; circles = clusters)`, S.layers.hasFacilities, "fetch facilities to see them")}${planLayers()}${base}`;
+}
+function planLayers(): string {
+  const r = S.loop.run;
+  if (!r) return "";
+  const n = (S.loop.selected != null ? r.rounds.find((x) => x.round === S.loop.selected)?.sites : r.final?.sites)?.length ?? 0;
+  const prow = (k: PlanLayer, svg: string, text: string) =>
+    `<label class="layer"><input type="checkbox" class="check" data-plan-layer="${k}" ${planOn[k] ? "checked" : ""}/>${svg}<span>${text}</span></label>`;
+  return `<div class="layer-group"><p class="layer-cap">Planning${S.loop.selected != null ? ` · round ${S.loop.selected}` : ""}</p>
+    ${prow("new", legend.pin, `New · ${n} (green pins, chosen by the algorithm)`)}
+    ${prow("existing", legend.facilities, `Existing · ${r.existing.length} (diamonds)`)}
+    ${prow("greedy", legend.ring, "Show greedy start (round 0) (grey rings)")}</div>`;
 }
 async function setStreet(on: boolean): Promise<void> {
   S.streetBusy = true; S.streetError = ""; renderLayersPanel();
@@ -1779,6 +2207,8 @@ $("map-layers").addEventListener("change", (e) => {
     announce(t.checked ? "Street map shown only inside the area." : "Street map shown everywhere, dimmed.");
     return;
   }
+  const pk = t.dataset.planLayer as PlanLayer | undefined;
+  if (pk) { planOn[pk] = t.checked; map.setPlanVisible(pk, t.checked); return; }
   const k = t.dataset.layer as keyof typeof layerOn;
   if (!k) return;
   layerOn[k] = t.checked;
@@ -1917,6 +2347,7 @@ async function boot(): Promise<void> {
   }
   S.included = new Set(S.specs.map((s) => s.source));
   renderHeader();
+  loadLoopOptions();
   try {
     const pref = JSON.parse(localStorage.getItem("leg-street") ?? "null");
     if (pref?.clip) { S.streetClip = true; map.setStreetClip(true); }

@@ -131,11 +131,11 @@ python -m leg.data fetch --name wollo --iso3 ETH --bbox 38.6,9.7,40.6,11.7 --mod
 OpenStreetMap has very few health facilities in much of Africa (one facility for ~2 million
 people in a test area in Ethiopia). For sub-Saharan countries the `public_facilities` source reads
 the geocoded inventory of 98,745 public facilities by Maina et al. (2019), *Scientific Data* 6:134.
-The file has no stable download URL, so download it once from
-<https://www.who.int/publications/m/item/who-cds-gmp-2019-01> and save it as
-`data/raw/_manual/ssa_public_health_facilities.xlsx` (`.csv` also works).
-Outside sub-Saharan Africa the source returns no facilities and says why; inside it, a missing file
-is an error that says where to put it. Preprocessing merges these facilities with the OSM ones.
+The file is downloaded automatically from HDX the first time a sub-Saharan area needs it
+and kept as `data/raw/_manual/ssa_public_health_facilities.xlsx` for every later area. A copy saved
+there by hand (`.xlsx` or `.csv`) is used as is.
+Outside sub-Saharan Africa the source returns no facilities and says why; inside it, a failed download
+is an error that says where to get the file by hand. Preprocessing merges these facilities with the OSM ones.
 
 ## Expert advice (`src/leg/advice`)
 
@@ -161,6 +161,48 @@ python -m leg.advice approve advice.txt     # optional: record that a person rea
   `GET /api/advice[/{key}]`, `POST /api/advice/{key}/approve|recheck` (`src/leg/api/advice.py`).
 - Saved in `data/advice/<file>_<hash>/` (`scoring.json` + `review.md`); editing the file = new functions.
 
+## Planning loop, Algorithm 1 (`src/leg/loop`)
+
+The LLM splits the budget between districts, GuidedGreedy places the facilities, and the LLM gets
+feedback and revises, round after round (paper, Algorithm 1). Round 0 is plain greedy.
+```bash
+python -m leg.loop run --prep data/processed/<area>/<run> --advice advice/example.txt --b 10 --dry-run   # free check
+python -m leg.loop run --prep data/processed/<area>/<run> --advice advice/example.txt --b 10 \
+    --rounds 10 --feedback verbal --window 1 --max-moves 2 --alpha 0.5 --beta 1 --final last
+python -m leg.loop show data/runs/<area>/<time>
+```
+| Option | Default | Meaning |
+|---|---|---|
+| `--rounds` | 10 | planning rounds after greedy |
+| `--feedback` | verbal | verbal: a second LLM call reviews the plans (paper); numeric: code reports coverage and every advice score (our definition of the paper's numeric variant) |
+| `--window` | 1 | earlier rounds compared in the feedback (paper: 1; 3 gave no gain) |
+| `--max-moves` | 2 | facilities that may change district per round; the paper's rule is "move either one or two units" (at least 1 is always required); 0 = no upper limit |
+| `--alpha`, `--beta` | 0.5, 1 | GuidedGreedy balance; GuidedGreedy is used for every beta (the paper skips it at beta = 1) |
+| `--final` | last | last round (paper) or best round by (advice score, coverage) |
+| `--patience` | 0 | stop after N rounds without improvement; 0 = run every round |
+| `--model` | claude-haiku-5-5 | planner and reviewer model |
+
+- As in the paper, the planner sees the current allocation h(S_i) (new facilities actually placed per
+  district), the previous allocation, population, coverage and existing facilities per district, the
+  advice and the feedback, and answers with the allocation dictionary only.
+- The reflection (verbal) gets the allocation difference and coverage difference vs the earlier round(s).
+- Every allocation is checked (every district, whole numbers, sum = budget, 1 to max-moves moves from the
+  current allocation). An invalid one is sent back with the reason (2 retries), then repaired by a fixed
+  rule; if no valid move remains the allocation stays the same that round. All of it is logged.
+- When GuidedGreedy places differently from the request, both are saved (`allocation`, `placed`).
+- Every round also saves the exact prompts sent (`prompts.planner`, `prompts.review`) and the grid cell
+  ids of the sites, so a run can be inspected step by step and drawn on a map.
+
+API for the UI (`src/leg/api/loop.py`), one run at a time:
+`GET /api/loop/options` (settings, defaults, ranges, the paper's values),
+`POST /api/loop` `{area_id, run_id, advice_key, settings}`, `GET /api/loop/jobs/{id}` (round i of n and the
+rounds finished so far), `GET /api/loop/runs[?area_id=&prep_run=]`, `GET /api/loop/runs/{area}/{run}`
+(final sites with lat/lon for the map, greedy sites, existing facilities, every round in detail).
+Model `dry-run` is a free rule-based stand-in for testing the screen.
+- Advice scores are computed every round for the results; with verbal feedback the planner never sees them.
+- Saved in `data/runs/<area>/<time>/`: `config.json`, `rounds.jsonl` (prompt answers, allocation, sites,
+  coverage, scores, feedback, tokens per round), `result.json` (final plan, greedy baseline, cost estimate).
+
 ## Placement algorithms (`src/leg/algo`)
 
 | | What | From |
@@ -177,8 +219,9 @@ python -m leg.algo data/processed/<area_id>/<run_id> --b 20
 python -m leg.algo <prep_dir> --b 20 --allocation "1:4,2:6,4:8,5:2" --alpha 0.5 --beta 0.8 --out result.json
 ```
 Notes:
-- GuidedGreedy protects exactly the first ceil(alpha*b) picks (the paper's pseudocode allows one
-  more); `protected_picks()` documents this.
+- GuidedGreedy follows the paper's pseudocode (line 8, `|S| > ceil(alpha*b)`): the first
+  ceil(alpha*b) + 1 picks are checked against beta, so even alpha = 0 checks the first pick;
+  `protected_picks()` documents this.
 - Ties go to the lowest cell id, so runs are deterministic.
 - When the ILP hits its time limit it reports the best solution found (never worse than greedy,
   thanks to the warm start) and an upper bound. At 1 km cells an area of ~12,000 km2 is too big

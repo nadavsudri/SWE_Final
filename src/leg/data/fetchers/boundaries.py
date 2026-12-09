@@ -11,6 +11,8 @@ fully_inside.
 """
 from __future__ import annotations
 
+from leg.names import clean
+
 import json
 from pathlib import Path
 
@@ -79,7 +81,7 @@ class BoundariesFetcher(Fetcher):
         fc = json.loads(raw.read_text())
         for f in fc["features"]:
             p = f["properties"]
-            p["name"], p["unit_id"] = p.get("shapeName"), p.get("shapeID")
+            p["name"], p["unit_id"] = clean(p.get("shapeName")) or None, p.get("shapeID")
         return fc, [meta_url, gj_url]
 
     def _osm(self, area: Area, level: str) -> tuple[dict, list[str]]:
@@ -97,7 +99,7 @@ class BoundariesFetcher(Fetcher):
                 continue
             tags = el.get("tags", {})
             feats.append({"type": "Feature",
-                          "properties": {"name": tags.get("name:en") or tags.get("name"),
+                          "properties": {"name": clean(tags.get("name:en") or tags.get("name")) or None,
                                          "name_local": tags.get("name"),
                                          "unit_id": f"relation/{el['id']}"},
                           "geometry": mapping(geom)})

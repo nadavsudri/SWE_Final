@@ -608,3 +608,59 @@ def test_advice_upload_errors(root, tmp_path):
     c2 = TestClient(create_app(Settings(root=root, env_file=tmp_path / "none.env"), advice_llm=no_key))
     r = c2.post("/api/advice", json=base)
     assert r.status_code == 400 and "API key" in r.json()["detail"]["errors"][0]
+
+
+# ---------------------------------------------------------------- planning loop (Algorithm 1)
+def _wait_loop(client, job_id, timeout=60):
+    t = time.time()
+    while time.time() - t < timeout:
+        v = client.get(f"/api/loop/jobs/{job_id}").json()
+        if not v["running"] and v["status"] in ("done", "failed"):
+            return v
+        time.sleep(0.05)
+    raise AssertionError("loop job did not finish")
+
+
+def test_loop_run_gives_pins_and_every_round(root, tmp_path):
+    c, run = _advice_client(root, tmp_path, [GOOD_CODE, None], [True, False])
+    key = _wait_advice(c, c.post("/api/advice", json={"filename": "a.txt", "text": "one each\nnear roads\n",
+                                                      "area_id": "ETH_t", "run_id": run.name}).json()["job_id"])["key"]
+    opts = c.get("/api/loop/options").json()["settings"]
+    paper = {s["key"]: s["paper"] for s in opts}
+    assert paper["feedback"] == "verbal" and paper["window"] == 1 and paper["max_moves"] == 2 and paper["final"] == "last"
+    body = {"area_id": "ETH_t", "run_id": run.name, "advice_key": key,
+            "settings": {"budget": 3, "rounds": 3, "beta": 0.0, "model": "dry-run"}}
+    v = _wait_loop(c, c.post("/api/loop", json=body).json()["job_id"])
+    assert v["status"] == "done", v["error"]
+    r = v["run"]
+    assert r["status"] == "done" and [x["round"] for x in r["rounds"]] == [0, 1, 2, 3]
+    pins = r["final"]["sites"]
+    assert len(pins) == 3 and all(p["lat"] is not None and p["lon"] is not None and p["district"] for p in pins)
+    assert r["final"]["round"] == 3 and r["final"]["rule"] == "last"
+    assert len(r["greedy"]["sites"]) == 3
+    one = r["rounds"][1]
+    assert one["moved"]["from"] and one["moved"]["to"] and one["coverage_change"] is not None
+    assert one["prompts"]["planner"].startswith("You are planning") and "review" in one["prompts"]
+    assert "review" not in r["rounds"][3]["prompts"]           # no review after the last round
+    # the same run from the saved files
+    again = c.get(f"/api/loop/runs/{r['area_id']}/{r['run_id']}").json()
+    assert again["final"]["sites"] == pins
+    listed = c.get("/api/loop/runs", params={"area_id": "ETH_t", "prep_run": run.name}).json()["runs"]
+    assert listed[0]["run_id"] == r["run_id"] and listed[0]["status"] == "done"
+
+
+def test_loop_input_errors(root, tmp_path):
+    c, run = _advice_client(root, tmp_path, [GOOD_CODE])
+    key = _wait_advice(c, c.post("/api/advice", json={"filename": "a.txt", "text": "x\n", "area_id": "ETH_t",
+                                                      "run_id": run.name}).json()["job_id"])["key"]
+    base = {"area_id": "ETH_t", "run_id": run.name, "advice_key": key, "settings": {"budget": 2, "model": "dry-run"}}
+    assert c.post("/api/loop", json=base | {"advice_key": "nope"}).status_code == 404
+    assert c.post("/api/loop", json=base | {"run_id": "nope"}).status_code == 404
+    assert c.post("/api/loop", json=base | {"settings": {"model": "dry-run"}}).status_code == 400      # no budget
+    assert c.post("/api/loop", json=base | {"settings": {"budget": 2, "beta": 2, "model": "dry-run"}}).status_code == 400
+    assert c.post("/api/loop", json=base | {"settings": {"budget": 2, "evil": 1}}).status_code == 400
+    # a real model without an API key fails at once, before anything runs
+    r = c.post("/api/loop", json=base | {"settings": {"budget": 2, "model": "claude-haiku-5-5"}})
+    assert r.status_code == 400 and "API key" in r.json()["detail"]["errors"][0]
+    assert c.get("/api/loop/jobs/nope").status_code == 404
+    assert c.get("/api/loop/runs/ETH_t/nope").status_code == 404

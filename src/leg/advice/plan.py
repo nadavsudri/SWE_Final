@@ -19,6 +19,8 @@ The same record is used in the advice-file checks (sample plans) and in the LLM 
 """
 from __future__ import annotations
 
+from leg.names import clean
+
 import csv
 from pathlib import Path
 
@@ -42,7 +44,8 @@ class PlanBuilder:
     def __init__(self, inst: Instance, districts_csv: Path | str):
         self.inst = inst
         with open(districts_csv, newline="") as f:
-            self.rows = list(csv.DictReader(f))
+            self.rows = [{k: clean(v) if k in ("ADM1", "ADM2", "ADM3") else v for k, v in r.items()}
+                         for r in csv.DictReader(f)]
         self.keys = district_keys(self.rows)
         ids = {tuple(v): int(k) for k, v in inst.meta.get("districts", {}).items()}
         # district key -> instance district id (None: the district has no populated cell)

@@ -9,6 +9,8 @@ coverage, which is what new facilities can change.
 """
 from __future__ import annotations
 
+from leg.names import clean
+
 import csv
 import json
 from dataclasses import dataclass, field
@@ -83,7 +85,7 @@ class Instance:
                 continue
             index[c] = len(pop)
             pop.append(float(r["population"]))
-            key = (r["ADM1"], r["ADM2"], r["ADM3"])
+            key = (clean(r["ADM1"]), clean(r["ADM2"]), clean(r["ADM3"]))
             dist.append(keys.setdefault(key, len(keys)))
         n = len(pop)
         src, dst = list(range(n)), list(range(n))  # every cell covers itself

@@ -202,6 +202,18 @@ def test_overpass_timeout_everywhere_saves_no_snapshot(tmp_path, area):
     assert cache.list(area, "osm_facilities") == []
 
 
+@responses.activate
+def test_overpass_non_json_answer_tries_the_next_server_and_says_what_it_got(area):
+    from leg.data.fetchers.osm import OVERPASS_MIRRORS, overpass
+    responses.post(OVERPASS_MIRRORS[0], body="<html><body>rate_limited</body></html>", content_type="text/html")
+    responses.post(OVERPASS_MIRRORS[1], body="")
+    responses.post(OVERPASS_MIRRORS[2], json={"elements": [{"type": "node", "id": 1}]})
+    assert overpass("q")["elements"] == [{"type": "node", "id": 1}]
+    responses.replace(responses.POST, OVERPASS_MIRRORS[2], body="<html>busy</html>", content_type="text/html")
+    with pytest.raises(RuntimeError, match=r"HTTP 200 text/html, not JSON: <html>busy</html>"):
+        overpass("q")
+
+
 # ---------- Malaria Atlas friction ----------
 def _friction_tif(tmp_path):
     import numpy as np

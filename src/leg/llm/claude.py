@@ -12,6 +12,25 @@ API_URL = "https://api.anthropic.com/v1/messages"
 DEFAULT_MODEL = "claude-sonnet-5-5"
 
 
+class LLMReplyError(ValueError):
+    """The reply had no complete JSON object. Keeps the raw text and why the model stopped."""
+
+    def __init__(self, msg: str, text: str, stop_reason: str | None, usage: dict):
+        super().__init__(msg)
+        self.text, self.stop_reason, self.usage = text, stop_reason, usage
+
+
+def parse_json(text: str):
+    """The first complete JSON object in the text, or None."""
+    dec = json.JSONDecoder()
+    for m in re.finditer(r"\{", text):
+        try:
+            return dec.raw_decode(text, m.start())[0]
+        except json.JSONDecodeError:
+            continue
+    return None
+
+
 def load_api_key(env_file: Path | str = ".env") -> str | None:
     """ANTHROPIC_API_KEY from the environment, else from a .env file. Empty -> None."""
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
@@ -43,10 +62,12 @@ def complete(prompt: str, api_key: str, model: str | None = None, max_tokens: in
     r.raise_for_status()
     data = r.json()
     text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
-    m = re.search(r"\{.*\}", text, re.S)
-    if not m:
-        raise ValueError(f"No JSON object in LLM reply: {text[:200]!r}")
     u = data.get("usage", {})
     usage = {"model": data.get("model", body["model"]), "input_tokens": u.get("input_tokens", 0),
-             "output_tokens": u.get("output_tokens", 0)}
-    return json.loads(m.group(0)), usage
+             "output_tokens": u.get("output_tokens", 0), "stop_reason": data.get("stop_reason")}
+    obj = parse_json(text)
+    if not isinstance(obj, dict):
+        why = " (cut off: the answer reached max_tokens)" if data.get("stop_reason") == "max_tokens" else ""
+        raise LLMReplyError(f"No complete JSON object in the reply{why}: {text[:200]!r}", text,
+                            data.get("stop_reason"), usage)
+    return obj, usage

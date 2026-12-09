@@ -51,7 +51,31 @@ def test_csv_also_works(tmp_path, eth_area):
     assert snap.manifest["summary"]["facilities"] == 1
 
 
-def test_missing_file_is_an_error_with_instructions(tmp_path, eth_area):
+def test_missing_file_is_downloaded_once(tmp_path, eth_area, monkeypatch):
+    import leg.data.fetchers.public_facilities as pf
+    calls = []
+
+    def fake_download(url, dest):
+        calls.append(url)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(b"")
+        dest.unlink()       # an .xlsx can't be faked as text: write the CSV the reader accepts instead
+        csv = dest.with_suffix(".csv")
+        csv.write_text(",".join(HEADER) + "\n" + ",".join(map(str, ROWS[0])) + "\n")
+        return csv
+    monkeypatch.setattr(pf, "download", fake_download)
+    snap = SnapshotCache(tmp_path).get(PublicFacilitiesFetcher(), eth_area)
+    assert snap.manifest["summary"]["facilities"] == 1 and calls == [pf.SOURCE_URL]
+    SnapshotCache(tmp_path).get(PublicFacilitiesFetcher(), eth_area, refresh=True)
+    assert len(calls) == 1                       # the file is kept: no second download
+
+
+def test_failed_download_is_an_error_with_instructions(tmp_path, eth_area, monkeypatch):
+    import leg.data.fetchers.public_facilities as pf
+
+    def fail(url, dest):
+        raise ConnectionError("offline")
+    monkeypatch.setattr(pf, "download", fail)
     with pytest.raises(FileNotFoundError, match="_manual"):
         SnapshotCache(tmp_path).get(PublicFacilitiesFetcher(), eth_area)
 
