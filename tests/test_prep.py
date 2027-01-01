@@ -248,3 +248,17 @@ def test_cli(tmp_path, capsys):
     text = capsys.readouterr().out
     assert "99 cells" in text and "[3/5] travel_times" in text
     assert main(["--area-id", "nope", "--root", str(root)]) == 1
+
+
+def test_pharmacies_dentists_and_laboratories_are_not_facilities(tmp_path):
+    """Also in the real Sana'a data: the types are left out, counted in meta.json, and the rest stay."""
+    from pathlib import Path
+    from leg.prep.run import prepare
+    data = Path(__file__).parent / "e2e_data" / "raw"
+    run = prepare("yem_e2e-sanaa", data, tmp_path / "a", fetch_parents=False)
+    every = prepare("yem_e2e-sanaa", data, tmp_path / "b", fetch_parents=False, params=PrepParams(skip_types=()))
+    kinds = [r["type"] for r in csv.DictReader(open(run / "existing.csv"))]
+    before = [r["type"] for r in csv.DictReader(open(every / "existing.csv"))]
+    gone = {"pharmacy", "dentist", "laboratory"}
+    assert gone <= set(before) and kinds == [k for k in before if k not in gone] and "hospital" in kinds
+    assert set(json.loads((run / "meta.json").read_text())["skipped_facilities"]) == gone

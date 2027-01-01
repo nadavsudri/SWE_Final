@@ -1,0 +1,71 @@
+{
+  "source": "boundaries",
+  "area": {
+    "type": "Feature",
+    "properties": {
+      "name": "ethiopia",
+      "iso3": "ETH"
+    },
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            41.011185402,
+            7.446974633
+          ],
+          [
+            41.011185402,
+            8.260172452
+          ],
+          [
+            39.296723429,
+            8.260172452
+          ],
+          [
+            39.296723429,
+            7.446974633
+          ],
+          [
+            41.011185402,
+            7.446974633
+          ]
+        ]
+      ]
+    }
+  },
+  "area_id": "eth_ethiopia_aa0a71de",
+  "fetched_at": "2026-12-07T20:13:16.506822+00:00",
+  "params": {
+    "provider": "geoboundaries",
+    "levels": [
+      "ADM2"
+    ],
+    "geometry_version": 2,
+    "simplified": true
+  },
+  "urls": [
+    "https://www.geoboundaries.org/api/current/gbOpen/ETH/ADM2/",
+    "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ETH/ADM2/geoBoundaries-ETH-ADM2_simplified.geojson"
+  ],
+  "summary": {
+    "units": {
+      "ADM2": 3
+    },
+    "districts": 3
+  },
+  "files": {
+    "adm2.geojson": {
+      "bytes": 6836,
+      "sha256": "e6c6ca7745e5783c541a4fa50ee5f49442b72cdd20e6d7a5cf1ead415399d79b"
+    },
+    "districts.geojson": {
+      "bytes": 6836,
+      "sha256": "e6c6ca7745e5783c541a4fa50ee5f49442b72cdd20e6d7a5cf1ead415399d79b"
+    },
+    "districts_full.geojson": {
+      "bytes": 31835,
+      "sha256": "b8b70a25698e6b60a1d510ae9fe1ca6f9ba1e96ecf4bcbcb0bce0b3c29fb40fa"
+    }
+  }
+}

@@ -54,6 +54,9 @@ def main(argv: list[str] | None = None) -> int:
           f"{t['covered_population']:,} ({pct:.1f}%)")
     if u["cells"]:
         print(f"  WARNING: {u['cells']} cells ({u['population']:,} people) are in no district")
+    if meta["skipped_facilities"]:
+        print("  note: not counted as health facilities: "
+              + ", ".join(f"{n} {t}" for t, n in meta["skipped_facilities"].items()))
     if meta["dropped_facilities"]:
         print(f"  note: {meta['dropped_facilities']} facilities are more than {params.max_snap_km:g} km "
               f"from any populated cell and were left out")

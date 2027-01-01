@@ -88,7 +88,7 @@ Output in `data/processed/<area_id>/<run_id>/`:
 |---|---|---|
 | `population.csv` | yes | `cell, lat, lon, ADM1, ADM2, ADM3, population, year`: populated cells (≥ 10 people) |
 | `pairwise_costs.csv` | yes | `cell_i, cell_j, lat/lon, ADM1-3 of both, distance`: walking minutes, cells ≤ 10 apart, i < j |
-| `existing.csv` | ours | `cell, lat, lon, source, name, type, snapped_km`: real facilities in their (nearest populated) cell |
+| `existing.csv` | ours | `cell, lat, lon, source, name, type, snapped_km`: real facilities in their (nearest populated) cell; pharmacies, dentists and laboratories are left out |
 | `districts.csv` | ours | per district: population, population within 120 min of a facility, cells, facilities, fully_inside |
 | `meta.json` | ours | input snapshot ids, settings, grid, totals, time per stage |
 
@@ -227,6 +227,27 @@ Notes:
   thanks to the warm start) and an upper bound. At 1 km cells an area of ~12,000 km2 is too big
   to solve in 2 minutes; at 2 km cells it is solved to optimality in ~5 s.
 
+## Experiments (`src/leg/experiments`)
+
+LEG against greedy, the ILP optimum, random placement and **proportional** (no LLM: facilities per district
+in proportion to the people not yet within reach, placed by the same GuidedGreedy).
+```bash
+pip install -e ".[experiments]"                              # matplotlib, for the figures
+python -m leg.experiments run experiments/bale --dry-run     # free check, goes to results/bale-dry-run
+python -m leg.experiments run experiments/bale --runs 1      # one paid run per configuration first
+python -m leg.experiments run experiments/bale               # all 30 runs; finished ones are kept
+python -m leg.experiments figures results/bale               # tables and figures again, free
+```
+- `experiments/bale/` holds everything a repeat needs: settings (`experiment.json`), the advice, the frozen
+  scoring functions (`scoring.json`) and the input snapshots (`raw/`, 4 MB).
+- Output in `results/bale/`: `runs.csv` (one row per run, failures included), `summary.csv` (mean and
+  standard deviation), `rounds.csv`, `advice.csv`, `figures/`, `experiment.json` (settings, code version,
+  packages) and `logs/` (every prompt and answer).
+- Every LEG round is checked against the constraints. Failed runs are recorded and replaced; failed and
+  invalid runs never enter a mean. Random placement has saved seeds; the Claude API has no seed, so LEG
+  numbers will differ slightly when repeated.
+- `seconds` is planning time: reading the input and waiting for a busy server are left out.
+
 ## Fetcher UI (`ui/` + `src/leg/api`)
 
 One screen to set every input of `fetch_all`, see what the cache will do, run it and inspect the result.
@@ -251,7 +272,7 @@ For UI development run `python -m leg.api` and `npm --prefix ui run dev` (Vite p
 
 ## Tests
 ```bash
-pytest                       # everything offline, no API key needed (about 40 s)
+pytest                       # everything offline, no API key needed (about 2 minutes)
 pytest tests/test_e2e.py     # end to end only: five small real areas
 pytest -m live               # real servers: data sources near Be'er Sheva and one tiny Claude call
 ```

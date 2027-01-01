@@ -1,0 +1,298 @@
+{
+  "mode": "snap",
+  "rule": "district included when >= 50% of it is inside the drawing",
+  "min_share": 0.5,
+  "drawn_area": {
+    "type": "Feature",
+    "properties": {
+      "name": "ethiopia",
+      "iso3": "ETH"
+    },
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            41.011185402,
+            7.446974633
+          ],
+          [
+            41.011185402,
+            8.260172452
+          ],
+          [
+            39.296723429,
+            8.260172452
+          ],
+          [
+            39.296723429,
+            7.446974633
+          ],
+          [
+            41.011185402,
+            7.446974633
+          ]
+        ]
+      ]
+    }
+  },
+  "drawn_area_id": "eth_ethiopia_aa0a71de",
+  "districts": [
+    {
+      "unit_id": "50319843B58150609418095",
+      "name": "Chole",
+      "share_inside_area": 1.0,
+      "included": true,
+      "reason": "majority"
+    },
+    {
+      "unit_id": "50319843B46673429534652",
+      "name": "Sude",
+      "share_inside_area": 1.0,
+      "included": true,
+      "reason": "majority"
+    },
+    {
+      "unit_id": "50319843B43547729400170",
+      "name": "Amigna",
+      "share_inside_area": 1.0,
+      "included": true,
+      "reason": "majority"
+    },
+    {
+      "unit_id": "50319843B11945744560885",
+      "name": "Seru",
+      "share_inside_area": 1.0,
+      "included": true,
+      "reason": "majority"
+    },
+    {
+      "unit_id": "50319843B87564533914540",
+      "name": "Tena",
+      "share_inside_area": 1.0,
+      "included": true,
+      "reason": "majority"
+    },
+    {
+      "unit_id": "50319843B56941980680044",
+      "name": "Diksis",
+      "share_inside_area": 1.0,
+      "included": true,
+      "reason": "majority"
+    },
+    {
+      "unit_id": "50319843B28065807162934",
+      "name": "Bele Gesgar",
+      "share_inside_area": 1.0,
+      "included": true,
+      "reason": "majority"
+    },
+    {
+      "unit_id": "50319843B27300815350935",
+      "name": "Lude Hitosa",
+      "share_inside_area": 0.998,
+      "included": true,
+      "reason": "majority"
+    },
+    {
+      "unit_id": "50319843B3168366639349",
+      "name": "Shirka",
+      "share_inside_area": 0.9979,
+      "included": true,
+      "reason": "majority"
+    },
+    {
+      "unit_id": "50319843B8943779463978",
+      "name": "Robe",
+      "share_inside_area": 0.9954,
+      "included": true,
+      "reason": "majority"
+    },
+    {
+      "unit_id": "50319843B77443749288927",
+      "name": "Hawi Gudina\n",
+      "share_inside_area": 0.7887,
+      "included": true,
+      "reason": "majority"
+    },
+    {
+      "unit_id": "50319843B33670272240322",
+      "name": "Gololcha Bale",
+      "share_inside_area": 0.7671,
+      "included": true,
+      "reason": "majority"
+    },
+    {
+      "unit_id": "50319843B30437349763970",
+      "name": "Seweyna",
+      "share_inside_area": 0.0558,
+      "included": true,
+      "reason": "added by user"
+    },
+    {
+      "unit_id": "50319843B90164368853704",
+      "name": "Gololcha Arsi",
+      "share_inside_area": 0.4994,
+      "included": false,
+      "reason": "minority"
+    },
+    {
+      "unit_id": "50319843B43076637755970",
+      "name": "Degeluna Tijo",
+      "share_inside_area": 0.3421,
+      "included": false,
+      "reason": "minority"
+    },
+    {
+      "unit_id": "50319843B35710733957263",
+      "name": "Hitosa",
+      "share_inside_area": 0.3166,
+      "included": false,
+      "reason": "minority"
+    },
+    {
+      "unit_id": "50319843B57641541351925",
+      "name": "Inkolo Wabe",
+      "share_inside_area": 0.3017,
+      "included": false,
+      "reason": "minority"
+    },
+    {
+      "unit_id": "50319843B25088847587320",
+      "name": "Sire",
+      "share_inside_area": 0.2589,
+      "included": false,
+      "reason": "minority"
+    },
+    {
+      "unit_id": "50319843B70653371781968",
+      "name": "Jeju",
+      "share_inside_area": 0.2432,
+      "included": false,
+      "reason": "minority"
+    },
+    {
+      "unit_id": "50319843B68977222396705",
+      "name": "Guna",
+      "share_inside_area": 0.1793,
+      "included": false,
+      "reason": "minority"
+    },
+    {
+      "unit_id": "50319843B22933013944755",
+      "name": "Dodota",
+      "share_inside_area": 0.1725,
+      "included": false,
+      "reason": "minority"
+    },
+    {
+      "unit_id": "50319843B97920526572418",
+      "name": "Lege Hida",
+      "share_inside_area": 0.1567,
+      "included": false,
+      "reason": "minority"
+    },
+    {
+      "unit_id": "50319843B69052347094559",
+      "name": "Gasera",
+      "share_inside_area": 0.1486,
+      "included": false,
+      "reason": "minority"
+    },
+    {
+      "unit_id": "50319843B75316857495431",
+      "name": "Limu Bilbilo",
+      "share_inside_area": 0.0834,
+      "included": false,
+      "reason": "minority"
+    },
+    {
+      "unit_id": "50319843B56981515951543",
+      "name": "Agarfa",
+      "share_inside_area": 0.0348,
+      "included": false,
+      "reason": "minority"
+    },
+    {
+      "unit_id": "50319843B93704204456683",
+      "name": "Boke",
+      "share_inside_area": 0.0053,
+      "included": false,
+      "reason": "minority"
+    },
+    {
+      "unit_id": "50319843B90513088789501",
+      "name": "Tiyo",
+      "share_inside_area": 0.0027,
+      "included": false,
+      "reason": "minority"
+    }
+  ],
+  "created_at": "2026-12-08T07:25:27.266420+00:00",
+  "level_choice": {
+    "provider": "geoboundaries",
+    "level": "ADM3",
+    "usable": 12,
+    "in_range": true,
+    "reason": "finest level with 10-100 usable districts",
+    "counts": [
+      {
+        "provider": "geoboundaries",
+        "level": "ADM1",
+        "available": true,
+        "touched": 1,
+        "usable": 0,
+        "note": "",
+        "failed": false,
+        "skipped": false
+      },
+      {
+        "provider": "geoboundaries",
+        "level": "ADM2",
+        "available": true,
+        "touched": 3,
+        "usable": 1,
+        "note": "",
+        "failed": false,
+        "skipped": false
+      },
+      {
+        "provider": "geoboundaries",
+        "level": "ADM3",
+        "available": true,
+        "touched": 27,
+        "usable": 12,
+        "note": "",
+        "failed": false,
+        "skipped": false
+      },
+      {
+        "provider": "geoboundaries",
+        "level": "ADM4",
+        "available": false,
+        "touched": 0,
+        "usable": 0,
+        "note": "404 Client Error: Not Found for url: https://www.geoboundaries.org/api/current/gbOpen/ETH/ADM4/",
+        "failed": false,
+        "skipped": false
+      },
+      {
+        "provider": "geoboundaries",
+        "level": "ADM5",
+        "available": false,
+        "touched": 0,
+        "usable": 0,
+        "note": "404 Client Error: Not Found for url: https://www.geoboundaries.org/api/current/gbOpen/ETH/ADM5/",
+        "failed": false,
+        "skipped": false
+      }
+    ],
+    "rule": {
+      "mode": "snap",
+      "min_share": 0.5,
+      "min_count": 10,
+      "max_count": 100
+    }
+  },
+  "level_override": null
+}

@@ -69,6 +69,8 @@ class PrepParams:
     max_minutes: float = 120.0     # paper: a facility covers cells within a two-hour walk
     keep_minutes: float = 120.0    # pairs written to pairwise_costs.csv (>= max_minutes)
     max_snap_km: float = 5.0       # existing facility -> nearest populated cell, at most this far
+    # not "capable of providing essential health services" (the paper's description of a facility)
+    skip_types: tuple[str, ...] = ("pharmacy", "dentist", "laboratory")
 
     def __post_init__(self):
         if self.min_population < 0 or self.window < 1 or self.pad < 0:
@@ -273,18 +275,22 @@ def build(worldpop: Snapshot | list[Snapshot], boundaries: Snapshot, facilities:
     kd = cKDTree(_xy_km(lon, lat, lat0))
     fac_snaps = facilities if isinstance(facilities, list) else [facilities]
     existing, dropped = [], 0
+    skipped = {t: 0 for t in params.skip_types}
     for snap in fac_snaps:
         src = snap.manifest.get("source", snap.path.parent.name)
         for f in _features(snap, "facilities.geojson"):
+            pr = f["properties"]
+            kind = pr.get("facility_type") or pr.get("amenity") or pr.get("healthcare") or pr.get("emergency") or ""
+            if kind.lower() in skipped:
+                skipped[kind.lower()] += 1
+                continue
             flon, flat = f["geometry"]["coordinates"][:2]
             km, k = kd.query(_xy_km([flon], [flat], lat0)[0])
             if km > params.max_snap_km:
                 dropped += 1
                 continue
-            pr = f["properties"]
             existing.append({"idx": int(k), "source": src, "name": pr.get("name") or "",
-                             "type": pr.get("facility_type") or pr.get("amenity") or pr.get("healthcare")
-                             or pr.get("emergency") or "", "snapped_km": round(float(km), 2)})
+                             "type": kind, "snapped_km": round(float(km), 2)})
     n_fac = np.bincount(np.array([e["idx"] for e in existing], dtype=int), minlength=len(rows))
     has_fac = n_fac > 0          # several facilities can share a cell
     covered = has_fac.copy()
@@ -354,6 +360,7 @@ def build(worldpop: Snapshot | list[Snapshot], boundaries: Snapshot, facilities:
                    "existing_facilities": len(existing)},
         "unassigned": {"cells": int(un.sum()), "population": round(float(pop[un].sum()))},
         "dropped_facilities": dropped,
+        "skipped_facilities": {t: n for t, n in skipped.items() if n},
         "seconds": timings,
     }
     (out / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
