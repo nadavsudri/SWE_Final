@@ -1,0 +1,42 @@
+{
+ "mode": "snap",
+ "drawn_area": {
+  "type": "Feature",
+  "properties": {
+   "name": "e2e-sanaa",
+   "iso3": "YEM"
+  },
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      44.96810425600007,
+      15.12442
+     ],
+     [
+      44.96810425600007,
+      16.056818230000044
+     ],
+     [
+      44.08370000100006,
+      16.056818230000044
+     ],
+     [
+      44.08370000100006,
+      15.12442
+     ],
+     [
+      44.96810425600007,
+      15.12442
+     ]
+    ]
+   ]
+  }
+ },
+ "drawn_area_id": "yem_e2e-sanaa_506da9b6",
+ "level_choice": {
+  "provider": "geoboundaries",
+  "level": "ADM2"
+ }
+}

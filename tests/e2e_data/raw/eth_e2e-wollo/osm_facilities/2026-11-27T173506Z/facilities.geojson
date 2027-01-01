@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"osm_id": "way/585949959", "name": "Clinic", "amenity": "hospital", "healthcare": "hospital", "emergency": null}, "geometry": {"type": "Point", "coordinates": [39.2111029, 11.5942341]}}]}

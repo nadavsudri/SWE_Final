@@ -1,0 +1,42 @@
+{
+ "mode": "snap",
+ "drawn_area": {
+  "type": "Feature",
+  "properties": {
+   "name": "e2e-bale",
+   "iso3": "ETH"
+  },
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      41.15996991040371,
+      7.464942338796398
+     ],
+     [
+      41.15996991040371,
+      8.398425875315363
+     ],
+     [
+      39.78350366900375,
+      8.398425875315363
+     ],
+     [
+      39.78350366900375,
+      7.464942338796398
+     ],
+     [
+      41.15996991040371,
+      7.464942338796398
+     ]
+    ]
+   ]
+  }
+ },
+ "drawn_area_id": "eth_e2e-bale_7c6aa817",
+ "level_choice": {
+  "provider": "geoboundaries",
+  "level": "ADM3"
+ }
+}

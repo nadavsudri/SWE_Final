@@ -54,3 +54,14 @@ def test_prepare_live(tmp_path_factory):
     meta = json.loads((out / "meta.json").read_text())
     print(meta["totals"], meta["seconds"])
     assert meta["totals"]["cells"] > 100 and meta["totals"]["pairs"] > 1000
+
+
+def test_claude_answers_live():
+    """One tiny real call (well under a cent): the key works and the answer is read. Skipped without a key."""
+    from leg.llm.claude import complete, load_api_key
+    from leg.loop import DEFAULT_LOOP_MODEL
+    key = load_api_key()
+    if not key:
+        pytest.skip("no ANTHROPIC_API_KEY")
+    out, usage = complete('Reply with exactly this JSON object: {"ok": 1}', key, DEFAULT_LOOP_MODEL, 50)
+    assert out == {"ok": 1} and usage["input_tokens"] > 0

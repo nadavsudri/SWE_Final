@@ -1,0 +1,42 @@
+{
+ "mode": "snap",
+ "drawn_area": {
+  "type": "Feature",
+  "properties": {
+   "name": "e2e-tigray",
+   "iso3": "ETH"
+  },
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      40.209682652613665,
+      12.293948265218107
+     ],
+     [
+      40.209682652613665,
+      13.107856842533296
+     ],
+     [
+      39.24958968899749,
+      13.107856842533296
+     ],
+     [
+      39.24958968899749,
+      12.293948265218107
+     ],
+     [
+      40.209682652613665,
+      12.293948265218107
+     ]
+    ]
+   ]
+  }
+ },
+ "drawn_area_id": "eth_e2e-tigray_759e504e",
+ "level_choice": {
+  "provider": "geoboundaries",
+  "level": "ADM3"
+ }
+}

@@ -251,6 +251,17 @@ For UI development run `python -m leg.api` and `npm --prefix ui run dev` (Vite p
 
 ## Tests
 ```bash
-pytest            # offline, mocked HTTP (includes tests/test_api.py)
-pytest -m live    # real APIs, small area near Be'er Sheva
+pytest                       # everything offline, no API key needed (about 40 s)
+pytest tests/test_e2e.py     # end to end only: five small real areas
+pytest -m live               # real servers: data sources near Be'er Sheva and one tiny Claude call
+```
+`tests/test_e2e.py` runs the whole pipeline through the HTTP API on real data cut from five areas (Bale,
+Tigray and Wollo in Ethiopia, Sana'a in Yemen, Minya/Asyut in Egypt): preprocessing, advice, planning
+loop. Only the Claude server is replaced. Coverage is recounted by separate plain-Python code. The Egypt
+area starts from prepared files. Data and the script that cut it: `tests/e2e_data/`.
+
+Small example on that data, without a key or downloads:
+```bash
+python -m leg.prep --root tests/e2e_data/raw --area-id eth_e2e-wollo --out data/processed   # prints "Wrote <folder>"
+python -m leg.algo <folder> --b 8          # expected: every method "ok"; greedy below the ILP optimum
 ```

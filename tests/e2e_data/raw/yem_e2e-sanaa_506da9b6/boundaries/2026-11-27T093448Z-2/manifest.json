@@ -1,0 +1,64 @@
+{
+ "source": "boundaries",
+ "area": {
+  "type": "Feature",
+  "properties": {
+   "name": "egypt",
+   "iso3": "YEM"
+  },
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      45.01220934,
+      15.182004045
+     ],
+     [
+      45.01220934,
+      15.875034143
+     ],
+     [
+      44.086715206,
+      15.875034143
+     ],
+     [
+      44.086715206,
+      15.182004045
+     ],
+     [
+      45.01220934,
+      15.182004045
+     ]
+    ]
+   ]
+  }
+ },
+ "area_id": "yem_egypt_637e6ca3",
+ "fetched_at": "2026-11-27T09:34:48.388177+00:00",
+ "params": {
+  "provider": "geoboundaries",
+  "levels": [
+   "ADM1"
+  ],
+  "geometry_version": 2,
+  "simplified": true
+ },
+ "urls": [
+  "https://www.geoboundaries.org/api/current/gbOpen/YEM/ADM1/",
+  "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/YEM/ADM1/geoBoundaries-YEM-ADM1_simplified.geojson"
+ ],
+ "summary": {
+  "units": {
+   "ADM1": 4
+  },
+  "districts": 4
+ },
+ "files": {
+  "districts.geojson": {
+   "bytes": 8815,
+   "sha256": "166947187126889d4566bdfbb0a7767f3da66e2372b84d1a64aed3f19fcb8d03"
+  }
+ },
+ "clipped_from": "data/raw/yem_egypt_637e6ca3/boundaries/2026-11-27T093448Z-2"
+}

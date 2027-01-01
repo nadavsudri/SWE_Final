@@ -1,0 +1,129 @@
+{
+ "bale": {
+  "area_id": "eth_e2e-bale",
+  "about": "rural highlands; one source name ends with a line break",
+  "cut_from": "eth_ethiopia_16ed9cfc/2026-12-07T203525Z",
+  "districts": {
+   "Chole": {
+    "population": 148293,
+    "cells": 652
+   },
+   "Amigna": {
+    "population": 125591,
+    "cells": 859
+   },
+   "Seru": {
+    "population": 83765,
+    "cells": 901
+   },
+   "Hawi Gudina": {
+    "population": 333132,
+    "cells": 1591
+   }
+  }
+ },
+ "tigray": {
+  "area_id": "eth_e2e-tigray",
+  "about": "mostly covered highlands next to a thinly covered lowland district",
+  "cut_from": "eth_ethiopia_b23d35b4/2026-12-08T151510Z",
+  "districts": {
+   "Alaje": {
+    "population": 157131,
+    "cells": 774
+   },
+   "Endamehoni": {
+    "population": 164341,
+    "cells": 636
+   },
+   "Raya Azebo": {
+    "population": 231859,
+    "cells": 1152
+   },
+   "Yalo": {
+    "population": 46830,
+    "cells": 572
+   }
+  }
+ },
+ "wollo": {
+  "area_id": "eth_e2e-wollo",
+  "about": "almost no known facilities: one for four districts",
+  "cut_from": "eth_negev_6dfcdf57/2026-11-27T175107Z",
+  "districts": {
+   "Ambasel": {
+    "population": 141254,
+    "cells": 1040
+   },
+   "Dawunt": {
+    "population": 93936,
+    "cells": 659
+   },
+   "Delanta": {
+    "population": 180737,
+    "cells": 1204
+   },
+   "Wadla": {
+    "population": 196324,
+    "cells": 923
+   }
+  }
+ },
+ "sanaa": {
+  "area_id": "yem_e2e-sanaa",
+  "about": "dense capital with a two-cell district, ADM2 districts, apostrophes in names",
+  "cut_from": "yem_egypt_ba184309/2026-11-27T174158Z",
+  "districts": {
+   "Old City": {
+    "population": 157239,
+    "cells": 2
+   },
+   "Shu'ub": {
+    "population": 508948,
+    "cells": 18
+   },
+   "Arhab": {
+    "population": 174426,
+    "cells": 669
+   },
+   "Nihm": {
+    "population": 77872,
+    "cells": 263
+   },
+   "Bani Hushaysh": {
+    "population": 116466,
+    "cells": 284
+   },
+   "Khawlan": {
+    "population": 54809,
+    "cells": 251
+   }
+  }
+ },
+ "egypt": {
+  "area_id": "egy_e2e-egypt",
+  "about": "Nile valley, three districts with no coverage at all",
+  "cut_from": "egy_egypt_3cae486d/2026-11-25T192517Z",
+  "districts": {
+   "Al-Qusia": {
+    "population": 572144,
+    "cells": 212
+   },
+   "Assuit": {
+    "population": 639932,
+    "cells": 236
+   },
+   "Dayrut": {
+    "population": 748805,
+    "cells": 223
+   },
+   "Manfalut": {
+    "population": 536845,
+    "cells": 218
+   },
+   "Sahil Silim": {
+    "population": 172762,
+    "cells": 67
+   }
+  }
+ }
+}

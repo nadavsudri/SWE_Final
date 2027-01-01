@@ -1,0 +1,40 @@
+{
+ "items": [
+  {
+   "advice": "Every district should receive at least one new facility.",
+   "measurable": true,
+   "interpretation": "Score is the share of districts that get at least one new facility. It is capped by what the budget allows, so it is divided by min(budget, number of districts).",
+   "code": "def score(plan):\n    ds = plan['districts']\n    n = len(ds)\n    if n == 0:\n        return 1.0\n    achievable = min(max(plan['budget'], 0), n)\n    if achievable == 0:\n        return 0.0\n    served = 0\n    for d in ds:\n        if d['new_facilities'] >= 1:\n            served += 1\n    return float(min(1.0, served / achievable))"
+  },
+  {
+   "advice": "Give priority to districts where less than 30% of the people are within reach of a facility.",
+   "measurable": true,
+   "interpretation": "Priority districts are those with coverage_before_pct below 30. Score is the share of them that receive at least one new facility, relative to the most the budget could cover. If there are no such districts the advice is trivially met (1.0).",
+   "code": "def score(plan):\n    ds = plan['districts']\n    pri = [d for d in ds if d['coverage_before_pct'] < 30.0]\n    k = len(pri)\n    if k == 0:\n        return 1.0\n    achievable = min(max(plan['budget'], 0), k)\n    if achievable == 0:\n        return 0.0\n    served = 0\n    for d in pri:\n        if d['new_facilities'] >= 1:\n            served += 1\n    return float(min(1.0, served / achievable))"
+  },
+  {
+   "advice": "No single district should receive more than a third of the new facilities.",
+   "measurable": true,
+   "interpretation": "The limit per district is max(total/3, 1), so it stays feasible for tiny budgets. Score is 1 minus the share of facilities above that limit, summed over districts.",
+   "code": "def score(plan):\n    ds = plan['districts']\n    total = 0\n    for d in ds:\n        total += d['new_facilities']\n    if total <= 0:\n        return 1.0\n    limit = max(total / 3.0, 1.0)\n    excess = 0.0\n    for d in ds:\n        if d['new_facilities'] > limit:\n            excess += d['new_facilities'] - limit\n    s = 1.0 - excess / total\n    return float(max(0.0, min(1.0, s)))"
+  },
+  {
+   "advice": "Districts that have no existing facility should be served before others.",
+   "measurable": true,
+   "interpretation": "Districts with existing_facilities == 0 are the priority group. Score is the share of them that get a new facility, relative to the most the budget could cover. If there are none, it is trivially met (1.0).",
+   "code": "def score(plan):\n    ds = plan['districts']\n    pri = [d for d in ds if d['existing_facilities'] == 0]\n    k = len(pri)\n    if k == 0:\n        return 1.0\n    achievable = min(max(plan['budget'], 0), k)\n    if achievable == 0:\n        return 0.0\n    served = 0\n    for d in pri:\n        if d['new_facilities'] >= 1:\n            served += 1\n    return float(min(1.0, served / achievable))"
+  },
+  {
+   "advice": "More populated districts should get more facilities than small ones.",
+   "measurable": true,
+   "interpretation": "Spearman rank correlation (average ranks for ties) between district population and new facilities, with negative values clipped to 0. If all districts get the same number, there is no differentiation and the score is 0.",
+   "code": "def score(plan):\n    ds = plan['districts']\n    n = len(ds)\n    if n < 2:\n        return 1.0\n    pops = [d['population'] for d in ds]\n    news = [d['new_facilities'] for d in ds]\n    def ranks(v):\n        out = []\n        for x in v:\n            less = 0\n            eq = 0\n            for y in v:\n                if y < x:\n                    less += 1\n                elif y == x:\n                    eq += 1\n            out.append(less + (eq + 1) / 2.0)\n        return out\n    rp = ranks(pops)\n    rn = ranks(news)\n    mp = sum(rp) / n\n    mn = sum(rn) / n\n    cov = 0.0\n    vp = 0.0\n    vn = 0.0\n    for i in range(n):\n        a = rp[i] - mp\n        b = rn[i] - mn\n        cov += a * b\n        vp += a * a\n        vn += b * b\n    if vp <= 0 or vn <= 0:\n        return 0.0\n    r = cov / math.sqrt(vp * vn)\n    return float(max(0.0, min(1.0, r)))"
+  },
+  {
+   "advice": "Prefer locations close to the main roads.",
+   "measurable": false,
+   "interpretation": "The plan has no information on roads or distances to them, so this cannot be scored.",
+   "code": null
+  }
+ ]
+}

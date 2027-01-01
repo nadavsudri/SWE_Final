@@ -1,0 +1,64 @@
+{
+ "source": "boundaries",
+ "area": {
+  "type": "Feature",
+  "properties": {
+   "name": "negev",
+   "iso3": "ETH"
+  },
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      38.575652263,
+      11.743486407
+     ],
+     [
+      38.575652263,
+      9.714292616
+     ],
+     [
+      39.011303645,
+      11.189798523
+     ],
+     [
+      40.584416363,
+      11.743486407
+     ],
+     [
+      38.575652263,
+      11.743486407
+     ]
+    ]
+   ]
+  }
+ },
+ "area_id": "eth_negev_ca558ee4",
+ "fetched_at": "2026-11-26T20:29:34.895574+00:00",
+ "params": {
+  "provider": "geoboundaries",
+  "levels": [
+   "ADM2"
+  ],
+  "geometry_version": 2,
+  "simplified": true
+ },
+ "urls": [
+  "https://www.geoboundaries.org/api/current/gbOpen/ETH/ADM2/",
+  "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ETH/ADM2/geoBoundaries-ETH-ADM2_simplified.geojson"
+ ],
+ "summary": {
+  "units": {
+   "ADM2": 7
+  },
+  "districts": 7
+ },
+ "files": {
+  "districts.geojson": {
+   "bytes": 12796,
+   "sha256": "eb83bc711570f74b4fa43e4c1fd628583189e816990d15d66b79bd02048c332f"
+  }
+ },
+ "clipped_from": "data/raw/eth_negev_ca558ee4/boundaries/2026-11-26T202934Z"
+}

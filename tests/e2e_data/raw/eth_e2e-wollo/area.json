@@ -1,0 +1,42 @@
+{
+ "mode": "snap",
+ "drawn_area": {
+  "type": "Feature",
+  "properties": {
+   "name": "e2e-wollo",
+   "iso3": "ETH"
+  },
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      39.68010773060642,
+      11.274863316373043
+     ],
+     [
+      39.68010773060642,
+      11.850218889479642
+     ],
+     [
+      38.66009027787703,
+      11.850218889479642
+     ],
+     [
+      38.66009027787703,
+      11.274863316373043
+     ],
+     [
+      39.68010773060642,
+      11.274863316373043
+     ]
+    ]
+   ]
+  }
+ },
+ "drawn_area_id": "eth_e2e-wollo_d4eb0c85",
+ "level_choice": {
+  "provider": "geoboundaries",
+  "level": "ADM3"
+ }
+}
