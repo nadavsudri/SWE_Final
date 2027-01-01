@@ -285,8 +285,8 @@ def build(worldpop: Snapshot | list[Snapshot], boundaries: Snapshot, facilities:
             existing.append({"idx": int(k), "source": src, "name": pr.get("name") or "",
                              "type": pr.get("facility_type") or pr.get("amenity") or pr.get("healthcare")
                              or pr.get("emergency") or "", "snapped_km": round(float(km), 2)})
-    has_fac = np.zeros(len(rows), bool)
-    has_fac[[e["idx"] for e in existing]] = True
+    n_fac = np.bincount(np.array([e["idx"] for e in existing], dtype=int), minlength=len(rows))
+    has_fac = n_fac > 0          # several facilities can share a cell
     covered = has_fac.copy()
     close = pd <= params.max_minutes
     covered[pj[close & has_fac[pi]]] = True
@@ -328,7 +328,7 @@ def build(worldpop: Snapshot | list[Snapshot], boundaries: Snapshot, facilities:
         drows.append({"ADM3": labels[j][2], "ADM2": labels[j][1], "ADM1": labels[j][0],
                       "unit_id": p.get("unit_id"), "population": round(dp), "covered_population": round(dc),
                       "coverage_pct": round(100 * dc / dp, 1) if dp else "", "cells": int(m.sum()),
-                      "existing_facilities": int(has_fac[m].sum()),
+                      "existing_facilities": int(n_fac[m].sum()),
                       "share_inside_area": p.get("share_inside_area"),
                       # expert advice applies only to districts fully inside the area (free-polygon mode)
                       "fully_inside": int(bool(p.get("fully_inside", p.get("share_inside_area") == 1)))})
