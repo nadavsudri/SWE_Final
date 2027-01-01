@@ -1,0 +1,63 @@
+{
+  "name": "bale-minimum",
+  "question": "With the paper's variant for beta = 1 (Remark 2), does the advice still have influence at alpha = 0.5?",
+  "area_id": "eth_ethiopia_16ed9cfc",
+  "inputs": {
+    "boundaries": "2026-12-07T201648Z",
+    "friction": "2026-12-07T201652Z",
+    "osm_facilities": "2026-12-07T202534Z",
+    "public_facilities": "2026-12-07T201650Z",
+    "worldpop_2026": "2026-12-07T201648Z",
+    "parent_0": "2026-12-07T201316Z",
+    "parent_1": "2026-12-07T201316Z-2"
+  },
+  "configs": [
+    {
+      "b": 10,
+      "alpha": 0.5
+    }
+  ],
+  "runs": 10,
+  "leg": {
+    "beta": 1.0,
+    "rounds": 10,
+    "feedback": "verbal",
+    "window": 1,
+    "max_moves": 2,
+    "final": "last",
+    "model": "claude-haiku-5-5",
+    "greedy_minimum": true
+  },
+  "random_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "ilp_time_limit_s": 300,
+  "not_scored": {
+    "12": "It measures districts cut by the drawing. This area is made of whole districts, so every plan would score 1."
+  },
+  "advice_labels": [
+    "Under 50% covered: at least 2 new",
+    "Over 80% covered: at most 1 new",
+    "Least covered district gets the most",
+    "No district above a quarter of the budget",
+    "Spread in proportion to people not reached",
+    "Fewer than 3 existing: at least 1 new",
+    "Raise the worst-off district",
+    "No district ends below 60% covered",
+    "Large districts get twice the small ones",
+    "Two neediest districts get a third",
+    "No facility where coverage rises under 2 points",
+    "Lower priority to districts on the border",
+    "Prefer sites near existing facilities"
+  ],
+  "raw": "../bale/raw"
+}

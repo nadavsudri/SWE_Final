@@ -1,8 +1,8 @@
 """Prompts for the loop, following the paper. Prompt_i = P_Fix || P_Editable,i (Eqs. 6-7).
 
 Planner inputs (paper, appendix prompt): district names, budget, advice, population per district,
-initial coverage per district, current allocation, previous allocation (+ minimum allocation, which
-we don't use: GuidedGreedy is run for every beta). Ours adds existing facilities per district (part
+initial coverage per district, current allocation, previous allocation (+ minimum allocation, only
+with greedy_minimum, the paper's Remark 2). Ours adds existing facilities per district (part
 of the planner's consideration, and advice may refer to it) and "fully inside the area" (free-polygon mode).
 "Allocation" is h(S): new facilities actually placed per district. The planner moves one or two units
 and outputs only the updated allocation.
@@ -29,7 +29,7 @@ Current allocation (new facilities per district, round {round}):
 {current}
 Previous allocation{prev_round}:
 {previous}
-
+{minimum}
 Rules:
 - Move {moves_rule} between districts, compared with the current allocation.
 - Give every district listed above, using its exact name, with a whole number >= 0 (0 if none).
@@ -102,7 +102,8 @@ def diff(cur: dict[str, int], prev: dict[str, int], keys: list[str]) -> dict[str
 
 
 def planner_prompt(budget: int, advice: list[str], plan0: dict, keys: list[str], current: dict,
-                   previous: dict | None, max_moves: int | None, feedback: list[str]) -> str:
+                   previous: dict | None, max_moves: int | None, feedback: list[str],
+                   minimum: dict[str, int] | None = None) -> str:
     fb = ""
     if feedback:
         fb = "Feedback on earlier rounds (oldest first):\n" + "\n\n".join(feedback) + "\n\n"
@@ -111,6 +112,8 @@ def planner_prompt(budget: int, advice: list[str], plan0: dict, keys: list[str],
         partial_note=partial_note(plan0, keys), round=current["round"], current=fmt(current["placed"], keys),
         prev_round=f" (round {previous['round']})" if previous else "",
         previous=fmt(previous["placed"], keys) if previous else "none (the current allocation is the greedy solution)",
+        minimum=("Minimum allocation (chosen by the greedy algorithm for coverage; no district may get less than this):\n"
+                 + fmt(minimum, keys) + "\n") if minimum else "",
         moves_rule=moves_rule(max_moves), feedback=fb)
 
 

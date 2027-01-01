@@ -29,9 +29,11 @@ def dry_run_llm():
         people = {n: int(p.replace(",", "")) * (100 - int(c)) / 100 for n, p, c in rows}
         cur = json.loads(re.search(r"Current allocation [^\n]*:\n(\{.*?\})\n", prompt).group(1))
         alloc = {n: int(cur.get(n, 0)) for n in people}
+        m = re.search(r"Minimum allocation [^\n]*:\n(\{.*?\})\n", prompt)
+        low = json.loads(m.group(1)) if m else {}
         # the paper's rule: move one or two units every round -> always find one valid move
         for need in sorted(people, key=lambda n: -people[n] / (alloc[n] + 1)):
-            give = max((n for n in alloc if alloc[n] > 0 and n != need), key=lambda n: alloc[n], default=None)
+            give = max((n for n in alloc if alloc[n] > low.get(n, 0) and n != need), key=lambda n: alloc[n], default=None)
             if give:
                 alloc[give] -= 1
                 alloc[need] += 1
@@ -53,6 +55,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--max-moves", type=int, default=2, help="facilities moved per round: 1..N (paper: 2); 0 = no upper limit")
     r.add_argument("--alpha", type=float, default=0.5)
     r.add_argument("--beta", type=float, default=1.0)
+    r.add_argument("--greedy-minimum", action="store_true",
+                   help="the paper's Remark 2 (beta = 1): greedy's first ceil(alpha*b) sites are a minimum, GuidedGreedy is skipped")
     r.add_argument("--final", choices=["last", "best"], default="last")
     r.add_argument("--patience", type=int, default=0, help="stop after N rounds without improvement; 0 = off")
     r.add_argument("--model", default=loop.DEFAULT_LOOP_MODEL)
@@ -70,6 +74,7 @@ def main(argv: list[str] | None = None) -> int:
         rec = adv.load(a.advice, a.advice_root)
         cfg = loop.LoopConfig(budget=a.b, rounds=a.rounds, feedback=a.feedback, window=a.window,
                               max_moves=a.max_moves or None, alpha=a.alpha, beta=a.beta, final=a.final,
+                              greedy_minimum=a.greedy_minimum,
                               patience=a.patience, model="dry-run" if a.dry_run else a.model)
         cfg.check()
         if a.dry_run:

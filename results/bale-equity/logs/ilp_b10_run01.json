@@ -1,0 +1,40 @@
+{
+ "method": "ilp",
+ "b": 10,
+ "alpha": null,
+ "beta": null,
+ "run": 1,
+ "attempt": 1,
+ "status": "ok",
+ "valid": true,
+ "error": "",
+ "covered_people": 377726,
+ "covered_pct": 37.840206190875456,
+ "pct_of_optimum": 100.0,
+ "advice": 0.5841,
+ "scores": [
+  0.6,
+  0.3,
+  0.2,
+  0.8,
+  0.6667,
+  0.522,
+  1.0
+ ],
+ "seconds": 7.087379332864657,
+ "cells": [
+  399971958,
+  398416737,
+  398762376,
+  398978500,
+  399280877,
+  399539969,
+  398589659,
+  402304919,
+  398503152,
+  399496752
+ ],
+ "optimum": 377726.422,
+ "proven_optimal": true,
+ "upper_bound": 377726.422
+}

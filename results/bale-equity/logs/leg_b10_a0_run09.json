@@ -1,0 +1,118 @@
+{
+ "method": "leg",
+ "b": 10,
+ "alpha": 0.0,
+ "beta": 1.0,
+ "run": 9,
+ "attempt": 1,
+ "status": "ok",
+ "valid": true,
+ "error": "",
+ "covered_people": 309746,
+ "covered_pct": 31.030006825426856,
+ "pct_of_optimum": 82.00274245046062,
+ "advice": 0.8056,
+ "scores": [
+  0.5,
+  1.0,
+  0.8,
+  1.0,
+  1.0,
+  0.589,
+  0.75
+ ],
+ "seconds": 178.2,
+ "cells": [
+  399626356,
+  402304919,
+  398589659,
+  398416741,
+  398373555,
+  402434537,
+  400922354,
+  400360750,
+  401829709,
+  400879328
+ ],
+ "llm_seconds": 177.70864337543026,
+ "waited_for_server": 0.0,
+ "best_round": 4,
+ "best_covered_pct": 33.83427005986604,
+ "best_advice": 0.8423,
+ "retried_rounds": 0,
+ "repaired_rounds": 0,
+ "llm_calls": 19,
+ "tokens_in": 37960,
+ "tokens_out": 40252,
+ "cost_usd": 0.02392,
+ "rounds": [
+  {
+   "round": 0,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.6374,
+   "moves": 0
+  },
+  {
+   "round": 1,
+   "covered_pct": 35.58759172973418,
+   "advice": 0.7149,
+   "moves": 2
+  },
+  {
+   "round": 2,
+   "covered_pct": 35.35674084363023,
+   "advice": 0.7994,
+   "moves": 2
+  },
+  {
+   "round": 3,
+   "covered_pct": 35.20396656393163,
+   "advice": 0.8137,
+   "moves": 1
+  },
+  {
+   "round": 4,
+   "covered_pct": 33.83427005986604,
+   "advice": 0.8423,
+   "moves": 2
+  },
+  {
+   "round": 5,
+   "covered_pct": 33.83427005986604,
+   "advice": 0.8423,
+   "moves": 1
+  },
+  {
+   "round": 6,
+   "covered_pct": 33.83427005986604,
+   "advice": 0.8423,
+   "moves": 1
+  },
+  {
+   "round": 7,
+   "covered_pct": 33.83427005986604,
+   "advice": 0.8423,
+   "moves": 1
+  },
+  {
+   "round": 8,
+   "covered_pct": 33.83427005986604,
+   "advice": 0.8423,
+   "moves": 1
+  },
+  {
+   "round": 9,
+   "covered_pct": 33.83427005986604,
+   "advice": 0.8423,
+   "moves": 1
+  },
+  {
+   "round": 10,
+   "covered_pct": 31.030006825426856,
+   "advice": 0.8056,
+   "moves": 2
+  }
+ ],
+ "started_at": "2027-01-01T11:21:14+00:00",
+ "log": "logs/leg_b10_a0_run09/eth_ethiopia_16ed9cfc/2027-01-01T112116Z"
+}

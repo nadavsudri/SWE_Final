@@ -15,7 +15,7 @@ def moves(new: dict[str, int], prev: dict[str, int]) -> int:
 
 
 def validate(raw, keys: list[str], prev: dict[str, int], budget: int, max_moves: int | None,
-             min_moves: int = 1) -> list[str]:
+             min_moves: int = 1, minimum: dict[str, int] | None = None) -> list[str]:
     """Problems with the model's allocation, as short sentences it can act on (empty = valid)."""
     if not isinstance(raw, dict):
         return ["the allocation must be a JSON object {district: count}"]
@@ -30,6 +30,9 @@ def validate(raw, keys: list[str], prev: dict[str, int], budget: int, max_moves:
     bad = [k for k, v in raw.items() if isinstance(v, bool) or not isinstance(v, int) or v < 0]
     if bad:
         errs.append(f"counts must be whole numbers >= 0: {', '.join(map(str, bad[:5]))}")
+    low = [] if bad or not minimum else [k for k in keys if k in raw and raw[k] < minimum.get(k, 0)]
+    if low:
+        errs.append("below the minimum allocation: " + ", ".join(f"{k} needs at least {minimum[k]}" for k in low[:5]))
     if not bad:
         total = sum(v for k, v in raw.items() if k in keys)
         if total != budget:
@@ -44,11 +47,12 @@ def validate(raw, keys: list[str], prev: dict[str, int], budget: int, max_moves:
 
 
 def repair(raw, keys: list[str], prev: dict[str, int], budget: int, max_moves: int | None,
-           need: dict[str, float]) -> tuple[dict[str, int], list[str]]:
+           need: dict[str, float], minimum: dict[str, int] | None = None) -> tuple[dict[str, int], list[str]]:
     """Turn any answer into a valid allocation, as close to the model's intent as the rules allow.
     need[k] = people not yet covered in district k (used to place missing facilities).
+    minimum[k] = fewest facilities district k may have (prev must respect it).
     Returns (allocation, what was changed)."""
-    log = []
+    log, low = [], minimum or {}
     raw = raw if isinstance(raw, dict) else {}
     alloc = {}
     for k in keys:
@@ -63,13 +67,16 @@ def repair(raw, keys: list[str], prev: dict[str, int], budget: int, max_moves: i
         else:
             if iv != v:
                 log.append(f"{k}: {v!r} -> {iv}")
+        if iv < low.get(k, 0):
+            log.append(f"{k}: {iv} -> {low[k]} (minimum)")
+            iv = low[k]
         alloc[k] = iv
     if any(k not in keys for k in raw):
         log.append(f"dropped unknown districts: {', '.join(str(k) for k in raw if k not in keys)}")
 
     # sum: remove from the largest increases over the previous round, add where most people wait
     while sum(alloc.values()) > budget:
-        k = max(keys, key=lambda k: (alloc[k] - prev.get(k, 0), alloc[k], k) if alloc[k] > 0 else (-10**9, 0, k))
+        k = max(keys, key=lambda k: (alloc[k] - prev.get(k, 0), alloc[k], k) if alloc[k] > low.get(k, 0) else (-10**9, 0, k))
         alloc[k] -= 1
         log.append(f"{k}: -1 (over budget)")
     while sum(alloc.values()) < budget:

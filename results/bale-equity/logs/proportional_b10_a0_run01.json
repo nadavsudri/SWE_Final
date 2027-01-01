@@ -1,0 +1,52 @@
+{
+ "method": "proportional",
+ "b": 10,
+ "alpha": 0.0,
+ "beta": 1.0,
+ "run": 1,
+ "attempt": 1,
+ "status": "ok",
+ "valid": true,
+ "error": "",
+ "covered_people": 355773,
+ "covered_pct": 35.64092365431216,
+ "pct_of_optimum": 94.18797422648925,
+ "advice": 0.5898,
+ "scores": [
+  0.8,
+  0.6,
+  0.2,
+  0.6,
+  0.3333,
+  0.595,
+  1.0
+ ],
+ "seconds": 0.03339574998244643,
+ "cells": [
+  399626356,
+  402304919,
+  398589659,
+  398416738,
+  398978500,
+  398416754,
+  398762376,
+  402434537,
+  400965553,
+  402607251
+ ],
+ "allocation": {
+  "Chole": 0,
+  "Sude": 1,
+  "Amigna": 0,
+  "Robe": 1,
+  "Seru": 0,
+  "Gololcha Bale": 1,
+  "Seweyna": 2,
+  "Shirka": 1,
+  "Lude Hitosa": 1,
+  "Tena": 0,
+  "Diksis": 1,
+  "Bele Gesgar": 0,
+  "Hawi Gudina": 2
+ }
+}

@@ -1,0 +1,118 @@
+{
+ "method": "leg",
+ "b": 10,
+ "alpha": 0.0,
+ "beta": 1.0,
+ "run": 7,
+ "attempt": 1,
+ "status": "ok",
+ "valid": true,
+ "error": "",
+ "covered_people": 337739,
+ "covered_pct": 33.83427005986604,
+ "pct_of_optimum": 89.41354571166322,
+ "advice": 0.8423,
+ "scores": [
+  0.5,
+  0.9,
+  0.8,
+  1.0,
+  1.0,
+  0.696,
+  1.0
+ ],
+ "seconds": 166.22,
+ "cells": [
+  399626356,
+  402304919,
+  398589659,
+  398978500,
+  398416741,
+  398373555,
+  402434537,
+  400922354,
+  400360750,
+  401829709
+ ],
+ "llm_seconds": 165.6417380834464,
+ "waited_for_server": 0.0,
+ "best_round": 8,
+ "best_covered_pct": 33.83427005986604,
+ "best_advice": 0.8423,
+ "retried_rounds": 0,
+ "repaired_rounds": 0,
+ "llm_calls": 19,
+ "tokens_in": 36578,
+ "tokens_out": 36591,
+ "cost_usd": 0.02195,
+ "rounds": [
+  {
+   "round": 0,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.6374,
+   "moves": 0
+  },
+  {
+   "round": 1,
+   "covered_pct": 36.07249112147733,
+   "advice": 0.7374,
+   "moves": 2
+  },
+  {
+   "round": 2,
+   "covered_pct": 35.578035967844876,
+   "advice": 0.7863,
+   "moves": 2
+  },
+  {
+   "round": 3,
+   "covered_pct": 36.07249112147733,
+   "advice": 0.7374,
+   "moves": 2
+  },
+  {
+   "round": 4,
+   "covered_pct": 36.07249112147733,
+   "advice": 0.7374,
+   "moves": 1
+  },
+  {
+   "round": 5,
+   "covered_pct": 36.07249112147733,
+   "advice": 0.7374,
+   "moves": 1
+  },
+  {
+   "round": 6,
+   "covered_pct": 34.306641182284096,
+   "advice": 0.828,
+   "moves": 2
+  },
+  {
+   "round": 7,
+   "covered_pct": 35.20396656393163,
+   "advice": 0.8137,
+   "moves": 1
+  },
+  {
+   "round": 8,
+   "covered_pct": 33.83427005986604,
+   "advice": 0.8423,
+   "moves": 2
+  },
+  {
+   "round": 9,
+   "covered_pct": 35.47794004577525,
+   "advice": 0.7934,
+   "moves": 2
+  },
+  {
+   "round": 10,
+   "covered_pct": 33.83427005986604,
+   "advice": 0.8423,
+   "moves": 2
+  }
+ ],
+ "started_at": "2027-01-01T11:18:39+00:00",
+ "log": "logs/leg_b10_a0_run07/eth_ethiopia_16ed9cfc/2027-01-01T111841Z"
+}

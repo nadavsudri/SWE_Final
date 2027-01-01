@@ -1,0 +1,118 @@
+{
+ "method": "leg",
+ "b": 10,
+ "alpha": 0.0,
+ "beta": 1.0,
+ "run": 8,
+ "attempt": 1,
+ "status": "ok",
+ "valid": true,
+ "error": "",
+ "covered_people": 307294,
+ "covered_pct": 30.78434870088021,
+ "pct_of_optimum": 81.35354375606798,
+ "advice": 0.7913,
+ "scores": [
+  0.6,
+  1.0,
+  0.6,
+  1.0,
+  1.0,
+  0.589,
+  0.75
+ ],
+ "seconds": 187.83,
+ "cells": [
+  399626356,
+  402304919,
+  398589659,
+  398416741,
+  398373555,
+  402434537,
+  400922354,
+  401224809,
+  401829709,
+  400879328
+ ],
+ "llm_seconds": 187.2911042496562,
+ "waited_for_server": 0.0,
+ "best_round": 8,
+ "best_covered_pct": 34.306641182284096,
+ "best_advice": 0.828,
+ "retried_rounds": 0,
+ "repaired_rounds": 0,
+ "llm_calls": 19,
+ "tokens_in": 37367,
+ "tokens_out": 41218,
+ "cost_usd": 0.02435,
+ "rounds": [
+  {
+   "round": 0,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.6374,
+   "moves": 0
+  },
+  {
+   "round": 1,
+   "covered_pct": 35.80888685394882,
+   "advice": 0.7017,
+   "moves": 2
+  },
+  {
+   "round": 2,
+   "covered_pct": 35.35674084363023,
+   "advice": 0.7994,
+   "moves": 2
+  },
+  {
+   "round": 3,
+   "covered_pct": 35.35674084363023,
+   "advice": 0.7994,
+   "moves": 1
+  },
+  {
+   "round": 4,
+   "covered_pct": 35.35674084363023,
+   "advice": 0.7994,
+   "moves": 1
+  },
+  {
+   "round": 5,
+   "covered_pct": 35.35674084363023,
+   "advice": 0.7994,
+   "moves": 1
+  },
+  {
+   "round": 6,
+   "covered_pct": 33.38455168410838,
+   "advice": 0.8137,
+   "moves": 2
+  },
+  {
+   "round": 7,
+   "covered_pct": 35.35674084363023,
+   "advice": 0.7994,
+   "moves": 2
+  },
+  {
+   "round": 8,
+   "covered_pct": 34.306641182284096,
+   "advice": 0.828,
+   "moves": 1
+  },
+  {
+   "round": 9,
+   "covered_pct": 31.502377947844902,
+   "advice": 0.7627,
+   "moves": 1
+  },
+  {
+   "round": 10,
+   "covered_pct": 30.78434870088021,
+   "advice": 0.7913,
+   "moves": 1
+  }
+ ],
+ "started_at": "2027-01-01T11:19:02+00:00",
+ "log": "logs/leg_b10_a0_run08/eth_ethiopia_16ed9cfc/2027-01-01T111904Z"
+}

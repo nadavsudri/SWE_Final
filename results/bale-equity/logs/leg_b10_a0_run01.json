@@ -1,0 +1,118 @@
+{
+ "method": "leg",
+ "b": 10,
+ "alpha": 0.0,
+ "beta": 1.0,
+ "run": 1,
+ "attempt": 1,
+ "status": "ok",
+ "valid": true,
+ "error": "",
+ "covered_people": 328442,
+ "covered_pct": 32.90296460652867,
+ "pct_of_optimum": 86.9523924910924,
+ "advice": 0.7656,
+ "scores": [
+  0.4,
+  1.0,
+  0.6,
+  1.0,
+  1.0,
+  0.609,
+  0.75
+ ],
+ "seconds": 170.17,
+ "cells": [
+  399626356,
+  402304919,
+  398589659,
+  398978500,
+  398416741,
+  398373555,
+  402434537,
+  399410344,
+  401829709,
+  400879328
+ ],
+ "llm_seconds": 169.6113060002681,
+ "waited_for_server": 0.0,
+ "best_round": 9,
+ "best_covered_pct": 33.73172025637151,
+ "best_advice": 0.8299,
+ "retried_rounds": 0,
+ "repaired_rounds": 0,
+ "llm_calls": 19,
+ "tokens_in": 38533,
+ "tokens_out": 38092,
+ "cost_usd": 0.0229,
+ "rounds": [
+  {
+   "round": 0,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.6374,
+   "moves": 0
+  },
+  {
+   "round": 1,
+   "covered_pct": 36.07249112147733,
+   "advice": 0.7374,
+   "moves": 2
+  },
+  {
+   "round": 2,
+   "covered_pct": 35.46845961839632,
+   "advice": 0.7231,
+   "moves": 2
+  },
+  {
+   "round": 3,
+   "covered_pct": 35.062542249687155,
+   "advice": 0.7363,
+   "moves": 2
+  },
+  {
+   "round": 4,
+   "covered_pct": 35.062542249687155,
+   "advice": 0.7363,
+   "moves": 1
+  },
+  {
+   "round": 5,
+   "covered_pct": 35.00311504193229,
+   "advice": 0.787,
+   "moves": 2
+  },
+  {
+   "round": 6,
+   "covered_pct": 35.00311504193229,
+   "advice": 0.787,
+   "moves": 1
+  },
+  {
+   "round": 7,
+   "covered_pct": 35.00311504193229,
+   "advice": 0.787,
+   "moves": 1
+  },
+  {
+   "round": 8,
+   "covered_pct": 35.00311504193229,
+   "advice": 0.787,
+   "moves": 1
+  },
+  {
+   "round": 9,
+   "covered_pct": 33.73172025637151,
+   "advice": 0.8299,
+   "moves": 2
+  },
+  {
+   "round": 10,
+   "covered_pct": 32.90296460652867,
+   "advice": 0.7656,
+   "moves": 2
+  }
+ ],
+ "started_at": "2027-01-01T11:10:12+00:00",
+ "log": "logs/leg_b10_a0_run01/eth_ethiopia_16ed9cfc/2027-01-01T111021Z"
+}

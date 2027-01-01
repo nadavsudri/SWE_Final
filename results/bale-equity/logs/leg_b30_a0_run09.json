@@ -1,0 +1,138 @@
+{
+ "method": "leg",
+ "b": 30,
+ "alpha": 0.0,
+ "beta": 1.0,
+ "run": 9,
+ "attempt": 1,
+ "status": "ok",
+ "valid": true,
+ "error": "",
+ "covered_people": 556776,
+ "covered_pct": 55.77718300647552,
+ "pct_of_optimum": 90.01750521695665,
+ "advice": 0.7595,
+ "scores": [
+  0.7692,
+  1.0,
+  0.6,
+  1.0,
+  1.0,
+  0.647,
+  0.3
+ ],
+ "seconds": 168.03,
+ "cells": [
+  399626356,
+  402304919,
+  398589659,
+  398978500,
+  398416741,
+  399280877,
+  398762376,
+  398373555,
+  402434537,
+  400922354,
+  402607251,
+  400360750,
+  397552877,
+  398978489,
+  399410344,
+  401224809,
+  401829709,
+  399021712,
+  399971995,
+  400879328,
+  400231213,
+  402434508,
+  401872930,
+  398157657,
+  402607349,
+  400403934,
+  403298526,
+  403212110,
+  401138505,
+  398935151
+ ],
+ "llm_seconds": 166.86112529295497,
+ "waited_for_server": 0.0,
+ "best_round": 7,
+ "best_covered_pct": 55.97684019598465,
+ "best_advice": 0.7599,
+ "retried_rounds": 0,
+ "repaired_rounds": 0,
+ "llm_calls": 19,
+ "tokens_in": 36608,
+ "tokens_out": 36400,
+ "cost_usd": 0.02186,
+ "rounds": [
+  {
+   "round": 0,
+   "covered_pct": 60.835171084653005,
+   "advice": 0.4828,
+   "moves": 0
+  },
+  {
+   "round": 1,
+   "covered_pct": 59.833916536647514,
+   "advice": 0.5361,
+   "moves": 2
+  },
+  {
+   "round": 2,
+   "covered_pct": 58.51831261532116,
+   "advice": 0.5719,
+   "moves": 2
+  },
+  {
+   "round": 3,
+   "covered_pct": 58.23446269902481,
+   "advice": 0.656,
+   "moves": 2
+  },
+  {
+   "round": 4,
+   "covered_pct": 57.22560938335886,
+   "advice": 0.6738,
+   "moves": 2
+  },
+  {
+   "round": 5,
+   "covered_pct": 55.974374192916436,
+   "advice": 0.7375,
+   "moves": 2
+  },
+  {
+   "round": 6,
+   "covered_pct": 55.73668249248379,
+   "advice": 0.7585,
+   "moves": 2
+  },
+  {
+   "round": 7,
+   "covered_pct": 55.97684019598465,
+   "advice": 0.7599,
+   "moves": 1
+  },
+  {
+   "round": 8,
+   "covered_pct": 56.53093253228385,
+   "advice": 0.7126,
+   "moves": 2
+  },
+  {
+   "round": 9,
+   "covered_pct": 56.08258800955175,
+   "advice": 0.7579,
+   "moves": 2
+  },
+  {
+   "round": 10,
+   "covered_pct": 55.77718300647552,
+   "advice": 0.7595,
+   "moves": 1
+  }
+ ],
+ "started_at": "2027-01-01T11:21:28+00:00",
+ "log": "logs/leg_b30_a0_run09/eth_ethiopia_16ed9cfc/2027-01-01T112130Z"
+}

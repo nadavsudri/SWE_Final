@@ -222,3 +222,39 @@ def test_python_dict_answer_is_read_and_unreadable_answers_are_kept(run, tmp_pat
     a = rs[1]["attempts"]
     assert a[0]["reply"].startswith("I think West") and a[0]["stop_reason"] == "end_turn"
     assert a[1]["errors"] == [] and "reply" not in a[1] and rs[1]["placed"] == {"West": 2, "East": 0}
+
+
+# ---------------------------------------------------------------- the paper's Remark 2: greedy's sites as a minimum
+def test_minimum_in_validate_and_repair():
+    prev, low, need = {"A": 2, "B": 1, "C": 0}, {"A": 2, "B": 0, "C": 0}, {"A": 10, "B": 50, "C": 100}
+    assert "A needs at least 2" in validate({"A": 1, "B": 1, "C": 1}, KEYS, prev, 3, 2, minimum=low)[0]
+    assert validate({"A": 2, "B": 0, "C": 1}, KEYS, prev, 3, 2, minimum=low) == []
+    for raw in ({"A": 0, "B": 0, "C": 3}, {"A": 1, "B": 3, "C": 3}, {}, "nonsense"):
+        for limit in (1, 2, None):
+            a, _ = repair(raw, KEYS, prev, 3, limit, need, low)
+            assert sum(a.values()) == 3 and all(a[k] >= low[k] for k in KEYS)
+
+
+def test_greedy_minimum_keeps_greedys_sites_and_follows_the_model(run, tmp_path):
+    from leg.advice.plan import PlanBuilder
+    from leg.algo import greedy
+    first = PlanBuilder.from_run(run)
+    top = greedy(PlanBuilder.from_run(run, 30).inst, 1).sites[0]
+    home = first.id_to_key[int(first.inst.district[int(top)])]
+    other = "East" if home == "West" else "West"
+    # greedy gives one each. Moving the minimum away is refused, moving the other one is placed as asked
+    llm = Script([{home: 0, other: 2}, {home: 2, other: 0}])
+    cfg = loop.LoopConfig(budget=2, rounds=1, alpha=0.5, beta=1.0, greedy_minimum=True, max_minutes=30)
+    r = loop.load_run(loop.run_loop(run, REC, cfg, llm, tmp_path / "runs"))
+    x = r["rounds"][1]
+    assert r["config"]["greedy_minimum"] and "Minimum allocation" in llm.prompts[0]
+    assert "below the minimum" in x["attempts"][0]["errors"][0] and len(x["attempts"]) == 2
+    assert x["placed"] == {home: 2, other: 0} and x["placed_differently"] == {} and x["sites"][0] == int(top)
+
+
+def test_greedy_minimum_needs_beta_one_and_is_off_by_default(run, tmp_path):
+    with pytest.raises(ValueError, match="beta = 1"):
+        loop.LoopConfig(budget=2, beta=0.5, greedy_minimum=True).check()
+    llm = Script([{"West": 2, "East": 0}])
+    loop.run_loop(run, REC, loop.LoopConfig(budget=2, rounds=1), llm, tmp_path / "runs")
+    assert "Minimum allocation" not in llm.prompts[0]

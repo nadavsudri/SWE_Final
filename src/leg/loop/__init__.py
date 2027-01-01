@@ -6,6 +6,8 @@ Round i = 1..rounds:
   2. validate (every district, whole numbers, sum = budget, at most max_moves changes); on errors ask
      again (retries), then repair deterministically and log it (the paper has no fallback)
   3. GuidedGreedy(alpha, beta) places it -> S_i
+     With greedy_minimum (the paper's Remark 2, only for beta = 1) GuidedGreedy is skipped: the districts of
+     greedy's first ceil(alpha*b) sites are a minimum for the planner, and its allocation is placed as asked
   4. measure: people newly within reach f(S_i), and the score on every advice (always computed for
      the results; shown to the planner only with numeric feedback)
   5. feedback over the last `window` rounds: verbal = a second LLM call (the paper's main version),
@@ -19,6 +21,7 @@ Each run is saved in data/runs/<area>/<time>/: config.json, rounds.jsonl, result
 from __future__ import annotations
 
 import json
+import math
 import re
 import time
 from dataclasses import asdict, dataclass, field
@@ -54,6 +57,7 @@ class LoopConfig:
     max_moves: int | None = 2         # paper: "move either one or two units"; None = any number (>= 1)
     alpha: float = 0.5
     beta: float = 1.0
+    greedy_minimum: bool = False      # Remark 2 of the paper (beta = 1): greedy's sites as a minimum, no override
     final: str = "last"               # last (paper) | best
     patience: int = 0                 # stop after this many rounds without improvement; 0 = never
     retries: int = 2                  # times to ask again for an invalid allocation before repairing
@@ -74,6 +78,8 @@ class LoopConfig:
             raise ValueError("max_moves must be at least 1 (or None for no limit)")
         if not (0 <= self.alpha <= 1 and 0 <= self.beta <= 1):
             raise ValueError("alpha and beta must be in [0, 1]")
+        if self.greedy_minimum and self.beta != 1:
+            raise ValueError("greedy_minimum is defined for beta = 1 only")
         if self.final not in ("last", "best"):
             raise ValueError("final must be last or best")
         if self.patience < 0 or self.retries < 0:
@@ -161,6 +167,11 @@ def run_loop(prep_dir: Path | str, advice_rec: dict, cfg: LoopConfig, llm: LLM,
         alloc0 = {k: 0 for k in keys}
         for c in g.sites:
             alloc0[builder.id_to_key[int(inst.district[int(c)])]] += 1
+        minimum = None
+        if cfg.greedy_minimum:          # greedy's first picks are also greedy's answer for the smaller budget
+            minimum = {k: 0 for k in keys}
+            for c in g.sites[:math.ceil(cfg.alpha * cfg.budget - 1e-12)]:
+                minimum[builder.id_to_key[int(inst.district[int(c)])]] += 1
         r0 = measure(0, g.sites, alloc0, {"source": "greedy", "seconds": round(time.perf_counter() - t, 2)})
         write(r0)
         history = [r0]
@@ -173,7 +184,7 @@ def run_loop(prep_dir: Path | str, advice_rec: dict, cfg: LoopConfig, llm: LLM,
             prev = history[-2] if len(history) > 1 else None
             # ---- 1-2. planner (current allocation = h(S_{i-1}), the facilities placed), validation, retries, repair
             report(i, cfg.rounds, "planning")
-            prompt = planner_prompt(cfg.budget, advice, plan_empty, keys, cur, prev, cfg.max_moves, feedback)
+            prompt = planner_prompt(cfg.budget, advice, plan_empty, keys, cur, prev, cfg.max_moves, feedback, minimum)
             attempts, raw, reason, errs = [], None, "", []
             for a in range(cfg.retries + 1):
                 p = prompt if a == 0 else (prompt + "\n\nYour previous answer was invalid: " + "; ".join(errs)
@@ -190,14 +201,14 @@ def run_loop(prep_dir: Path | str, advice_rec: dict, cfg: LoopConfig, llm: LLM,
                 raw = (reply["allocation"] if isinstance(reply, dict) and isinstance(reply.get("allocation"), dict)
                        else reply)
                 reason = ""
-                errs = (validate(raw, keys, cur["placed"], cfg.budget, cfg.max_moves) if reply is not None
+                errs = (validate(raw, keys, cur["placed"], cfg.budget, cfg.max_moves, minimum=minimum) if reply is not None
                         else ["the reply was not one complete JSON object; reply with the JSON object only"])
                 attempts.append({"allocation": raw, "errors": errs} | (bad_text or {}))   # keep what could not be read
                 if not errs:
                     break
             fixes = []
             if errs:
-                alloc, fixes = repair(raw, keys, cur["placed"], cfg.budget, cfg.max_moves, need)
+                alloc, fixes = repair(raw, keys, cur["placed"], cfg.budget, cfg.max_moves, need, minimum)
                 if moves(alloc, cur["placed"]) == 0:
                     fixes.append("no valid move after the retries: the allocation stays the same this round")
             else:
@@ -205,7 +216,9 @@ def run_loop(prep_dir: Path | str, advice_rec: dict, cfg: LoopConfig, llm: LLM,
             # ---- 3. GuidedGreedy
             report(i, cfg.rounds, "placing")
             ids = builder.allocation_ids({k: v for k, v in alloc.items() if v})
-            res = guided_greedy(inst, cfg.budget, ids, cfg.alpha, cfg.beta)
+            # beta = 0 never overrides: the best site inside the districts asked for. With the minimum respected the
+            # first ceil(alpha*b) picks are then greedy's own, so the guarantee stays
+            res = guided_greedy(inst, cfg.budget, ids, cfg.alpha, 0.0 if cfg.greedy_minimum else cfg.beta)
             # ---- 4. measure
             r = measure(i, res.sites, alloc, {"reason": reason, "attempts": attempts, "repairs": fixes,
                                               "moves": moves(alloc, cur["placed"])})

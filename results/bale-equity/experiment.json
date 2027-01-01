@@ -1,0 +1,96 @@
+{
+  "name": "bale-equity",
+  "question": "When the advice conflicts with coverage, does LEG gain more over the baselines than with the first advice file?",
+  "area_id": "eth_ethiopia_16ed9cfc",
+  "inputs": {
+    "boundaries": "2026-12-07T201648Z",
+    "friction": "2026-12-07T201652Z",
+    "osm_facilities": "2026-12-07T202534Z",
+    "public_facilities": "2026-12-07T201650Z",
+    "worldpop_2026": "2026-12-07T201648Z",
+    "parent_0": "2026-12-07T201316Z",
+    "parent_1": "2026-12-07T201316Z-2"
+  },
+  "configs": [
+    {
+      "b": 10,
+      "alpha": 0.0
+    },
+    {
+      "b": 30,
+      "alpha": 0.0
+    }
+  ],
+  "runs": 10,
+  "leg": {
+    "beta": 1.0,
+    "rounds": 10,
+    "feedback": "verbal",
+    "window": 1,
+    "max_moves": 2,
+    "final": "last",
+    "model": "claude-haiku-5-5"
+  },
+  "random_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "ilp_time_limit_s": 300,
+  "not_scored": {},
+  "advice_labels": [
+    "Every district gets one",
+    "Least covered district gets a third",
+    "Half to districts under 130,000 people",
+    "Half to districts with 3 or fewer facilities",
+    "Three best covered districts get none",
+    "Small gap between best and worst district",
+    "Largest share at most 3 times the smallest"
+  ],
+  "raw": "../bale/raw",
+  "settings_hash": "21a30c97ea0f5023b1f5441a3d5a13b9b849e6150fba7f78cb4a64475f5a9f11",
+  "max_reply_tokens": 12000,
+  "dry_run": false,
+  "input_totals": {
+    "cells": 13733,
+    "pairs": 749287,
+    "districts": 13,
+    "population": 2471191,
+    "covered_population": 1472977,
+    "existing_facilities": 66
+  },
+  "people_not_covered_today": 998214,
+  "scored_advice": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "sessions": [
+    {
+      "started_at": "2027-01-01T11:09:52+00:00",
+      "git_commit": "1f53cc0a5436e95707423d72f19a3affa601e2a4",
+      "uncommitted_code": false,
+      "python": "3.14.3",
+      "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "numpy": "2.5.4",
+        "scipy": "1.18.1",
+        "highspy": "1.16.0",
+        "rasterio": "1.5.2",
+        "shapely": "2.2.0",
+        "scikit-image": "0.26.0"
+      }
+    }
+  ]
+}

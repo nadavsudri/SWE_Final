@@ -177,7 +177,8 @@ python -m leg.loop show data/runs/<area>/<time>
 | `--feedback` | verbal | verbal: a second LLM call reviews the plans (paper); numeric: code reports coverage and every advice score (our definition of the paper's numeric variant) |
 | `--window` | 1 | earlier rounds compared in the feedback (paper: 1; 3 gave no gain) |
 | `--max-moves` | 2 | facilities that may change district per round; the paper's rule is "move either one or two units" (at least 1 is always required); 0 = no upper limit |
-| `--alpha`, `--beta` | 0.5, 1 | GuidedGreedy balance; GuidedGreedy is used for every beta (the paper skips it at beta = 1) |
+| `--alpha`, `--beta` | 0.5, 1 | GuidedGreedy balance; GuidedGreedy is used for every beta, unless `--greedy-minimum` |
+| `--greedy-minimum` | off | the paper's Remark 2, for beta = 1: the districts of greedy's first ceil(alpha*b) sites are a minimum for the planner and GuidedGreedy is skipped |
 | `--final` | last | last round (paper) or best round by (advice score, coverage) |
 | `--patience` | 0 | stop after N rounds without improvement; 0 = run every round |
 | `--model` | claude-haiku-5-5 | planner and reviewer model |

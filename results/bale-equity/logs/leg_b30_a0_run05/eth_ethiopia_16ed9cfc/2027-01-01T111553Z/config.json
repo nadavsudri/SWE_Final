@@ -1,0 +1,53 @@
+{
+  "run_id": "2027-01-01T111553Z",
+  "prep_run": "data/processed/eth_ethiopia_16ed9cfc/2027-01-01T090538Z",
+  "advice_set": "experiments/bale-equity/advice.txt",
+  "advice_sha256": null,
+  "advice": [
+    "Every district should receive at least one new facility.",
+    "The district with the lowest coverage today should receive at least a third of all new facilities.",
+    "At least half of the new facilities should go to districts with fewer than 130,000 people, which are usually passed over.",
+    "At least half of the new facilities should go to districts that have three or fewer health facilities today.",
+    "The three districts with the highest coverage today should receive no new facility in this round of building.",
+    "The gap between the best covered and the worst covered district should become as small as possible.",
+    "No district should receive more than three times as many new facilities as any other district that receives some."
+  ],
+  "scored": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "districts": [
+    "Chole",
+    "Sude",
+    "Amigna",
+    "Robe",
+    "Seru",
+    "Gololcha Bale",
+    "Seweyna",
+    "Shirka",
+    "Lude Hitosa",
+    "Tena",
+    "Diksis",
+    "Bele Gesgar",
+    "Hawi Gudina"
+  ],
+  "started_at": "2027-01-01T11:15:53+00:00",
+  "budget": 30,
+  "rounds": 10,
+  "feedback": "verbal",
+  "window": 1,
+  "max_moves": 2,
+  "alpha": 0.0,
+  "beta": 1.0,
+  "final": "last",
+  "patience": 0,
+  "retries": 2,
+  "model": "claude-haiku-5-5",
+  "max_minutes": 120.0,
+  "extra": {}
+}

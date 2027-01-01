@@ -1,0 +1,118 @@
+{
+ "method": "leg",
+ "b": 10,
+ "alpha": 0.0,
+ "beta": 1.0,
+ "run": 10,
+ "attempt": 1,
+ "status": "ok",
+ "valid": true,
+ "error": "",
+ "covered_people": 355145,
+ "covered_pct": 35.578035967844876,
+ "pct_of_optimum": 94.02178145748036,
+ "advice": 0.7863,
+ "scores": [
+  0.5,
+  0.9,
+  0.4,
+  1.0,
+  1.0,
+  0.704,
+  1.0
+ ],
+ "seconds": 176.66,
+ "cells": [
+  399626356,
+  402304919,
+  398589659,
+  398978500,
+  398416741,
+  399280877,
+  398762376,
+  398373555,
+  402434537,
+  401829709
+ ],
+ "llm_seconds": 176.11129699880257,
+ "waited_for_server": 0.0,
+ "best_round": 7,
+ "best_covered_pct": 35.578035967844876,
+ "best_advice": 0.7863,
+ "retried_rounds": 0,
+ "repaired_rounds": 0,
+ "llm_calls": 19,
+ "tokens_in": 38459,
+ "tokens_out": 38402,
+ "cost_usd": 0.02305,
+ "rounds": [
+  {
+   "round": 0,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.6374,
+   "moves": 0
+  },
+  {
+   "round": 1,
+   "covered_pct": 36.07249112147733,
+   "advice": 0.7374,
+   "moves": 2
+  },
+  {
+   "round": 2,
+   "covered_pct": 36.07249112147733,
+   "advice": 0.7374,
+   "moves": 1
+  },
+  {
+   "round": 3,
+   "covered_pct": 36.07249112147733,
+   "advice": 0.7374,
+   "moves": 1
+  },
+  {
+   "round": 4,
+   "covered_pct": 36.07249112147733,
+   "advice": 0.7374,
+   "moves": 1
+  },
+  {
+   "round": 5,
+   "covered_pct": 36.07249112147733,
+   "advice": 0.7374,
+   "moves": 1
+  },
+  {
+   "round": 6,
+   "covered_pct": 34.60024481391721,
+   "advice": 0.7524,
+   "moves": 2
+  },
+  {
+   "round": 7,
+   "covered_pct": 35.578035967844876,
+   "advice": 0.7863,
+   "moves": 2
+  },
+  {
+   "round": 8,
+   "covered_pct": 35.578035967844876,
+   "advice": 0.7863,
+   "moves": 1
+  },
+  {
+   "round": 9,
+   "covered_pct": 34.42882113556812,
+   "advice": 0.7577,
+   "moves": 2
+  },
+  {
+   "round": 10,
+   "covered_pct": 35.578035967844876,
+   "advice": 0.7863,
+   "moves": 2
+  }
+ ],
+ "started_at": "2027-01-01T11:21:48+00:00",
+ "log": "logs/leg_b10_a0_run10/eth_ethiopia_16ed9cfc/2027-01-01T112150Z"
+}
