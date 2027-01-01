@@ -36,6 +36,16 @@ def test_model_choice(monkeypatch):
 
 
 @responses.activate
+def test_loop_leaves_room_for_thinking(monkeypatch):
+    """Seen in a real run: thinking used the whole limit and the reply had no text at all."""
+    from leg import loop
+    monkeypatch.setattr("leg.llm.claude.load_api_key", lambda *a: "k")
+    responses.post(API_URL, json=reply('{"a": 1}'))
+    loop.claude_loop_llm()("x")
+    assert json.loads(responses.calls[0].request.body)["max_tokens"] == loop.MAX_REPLY_TOKENS >= 10_000
+
+
+@responses.activate
 def test_text_is_joined_and_other_blocks_ignored():
     body = reply("") | {"content": [{"type": "thinking", "thinking": '{"no": 1}'}, {"type": "text", "text": '{"a"'},
                                     {"type": "text", "text": ": 1}"}]}

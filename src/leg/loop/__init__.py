@@ -40,6 +40,9 @@ LLM = Callable[[str], tuple[dict, dict]]
 # USD per million tokens (input, output); for the cost estimate only. Check current prices.
 PRICES = {"dry-run": (0.0, 0.0), "fake": (0.0, 0.0), "claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-5": (2.0, 10.0), "claude-opus-5-5": (4.0, 20.0)}
 DEFAULT_LOOP_MODEL = "claude-haiku-5-5"
+# The model thinks before it answers and that counts too: at 3000 some replies ended before any text.
+# Only tokens actually written are paid for.
+MAX_REPLY_TOKENS = 12000
 
 
 @dataclass
@@ -91,7 +94,8 @@ def _key(r: dict) -> tuple:
     return (r["alignment"] if r["alignment"] is not None else -1.0, r["coverage"])
 
 
-def claude_loop_llm(model: str = DEFAULT_LOOP_MODEL, env_file: Path | str = ".env", max_tokens: int = 3000) -> LLM:
+def claude_loop_llm(model: str = DEFAULT_LOOP_MODEL, env_file: Path | str = ".env",
+                    max_tokens: int = MAX_REPLY_TOKENS) -> LLM:
     """The planner/reviewer model as an LLM callable. RuntimeError at once if there is no API key."""
     from leg.llm.claude import complete, load_api_key
     key = load_api_key(env_file)

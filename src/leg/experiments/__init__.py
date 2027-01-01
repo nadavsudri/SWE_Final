@@ -137,6 +137,7 @@ def now() -> str:
 def settings_hash(exp: dict, scoring: dict) -> str:
     """What must not change between runs of one experiment (configs and run count may grow)."""
     fixed = {k: exp[k] for k in ("area_id", "inputs", "leg")} | {"not_scored": sorted(exp.get("not_scored", {}))}
+    fixed["max_reply_tokens"] = loop.MAX_REPLY_TOKENS
     fixed["scoring"] = [[i["advice"], i["measurable"], i["code"]] for i in scoring["items"]]
     return hashlib.sha256(json.dumps(fixed, sort_keys=True).encode()).hexdigest()
 
@@ -183,7 +184,7 @@ class Runner:
         meta = json.loads((self.prep / "meta.json").read_text(encoding="utf-8"))
         sessions = (old["sessions"] if old else []) + [{"started_at": now(), **environment()}]
         p.write_text(json.dumps({k: v for k, v in self.exp.items() if k != "folder"} | {
-            "settings_hash": h, "dry_run": self.dry, "input_totals": meta["totals"],
+            "settings_hash": h, "max_reply_tokens": loop.MAX_REPLY_TOKENS, "dry_run": self.dry, "input_totals": meta["totals"],
             "people_not_covered_today": round(self.total),
             "scored_advice": [n for n, i in enumerate(self.scoring["items"], 1) if adv.used(i)],
             "sessions": sessions}, indent=2, ensure_ascii=False), encoding="utf-8")
