@@ -1,0 +1,124 @@
+{
+ "method": "leg",
+ "b": 10,
+ "alpha": 0.5,
+ "beta": 1.0,
+ "run": 7,
+ "attempt": 1,
+ "status": "ok",
+ "valid": true,
+ "error": "",
+ "covered_people": 369935,
+ "covered_pct": 37.05969117507061,
+ "pct_of_optimum": 97.9373394218104,
+ "advice": 0.845,
+ "scores": [
+  1.0,
+  1.0,
+  0.25,
+  0.9333,
+  0.7146,
+  1.0,
+  0.551,
+  0.8462,
+  1.0,
+  1.0,
+  1.0,
+  null,
+  null
+ ],
+ "seconds": 147.15,
+ "cells": [
+  399626356,
+  402304919,
+  398589659,
+  398416738,
+  398978500,
+  399280877,
+  398416754,
+  398762376,
+  399453573,
+  402434537
+ ],
+ "llm_seconds": 146.68628758518025,
+ "waited_for_server": 0.0,
+ "best_round": 1,
+ "best_covered_pct": 37.05969117507061,
+ "best_advice": 0.845,
+ "retried_rounds": 0,
+ "repaired_rounds": 0,
+ "llm_calls": 19,
+ "tokens_in": 41259,
+ "tokens_out": 31376,
+ "cost_usd": 0.01981,
+ "rounds": [
+  {
+   "round": 0,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.845,
+   "moves": 0
+  },
+  {
+   "round": 1,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.845,
+   "moves": 1
+  },
+  {
+   "round": 2,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.845,
+   "moves": 1
+  },
+  {
+   "round": 3,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.845,
+   "moves": 2
+  },
+  {
+   "round": 4,
+   "covered_pct": 36.971153390147336,
+   "advice": 0.8444,
+   "moves": 2
+  },
+  {
+   "round": 5,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.845,
+   "moves": 1
+  },
+  {
+   "round": 6,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.845,
+   "moves": 2
+  },
+  {
+   "round": 7,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.845,
+   "moves": 1
+  },
+  {
+   "round": 8,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.845,
+   "moves": 1
+  },
+  {
+   "round": 9,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.845,
+   "moves": 1
+  },
+  {
+   "round": 10,
+   "covered_pct": 37.05969117507061,
+   "advice": 0.845,
+   "moves": 1
+  }
+ ],
+ "started_at": "2027-01-01T09:58:09+00:00",
+ "log": "logs/leg_b10_a0.5_run07/eth_ethiopia_16ed9cfc/2027-01-01T095811Z"
+}

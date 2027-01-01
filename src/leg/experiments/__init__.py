@@ -71,7 +71,7 @@ def prepared_input(exp: dict, out: Path | str = "data/processed") -> Path:
         if meta["params"] == want and {k: meta["inputs"].get(k) for k in exp["inputs"]} == exp["inputs"]:
             return m.parent
     pinned = {k.replace("worldpop_2026", "worldpop"): v for k, v in exp["inputs"].items() if not k.startswith("parent_")}
-    return prepare(exp["area_id"], exp["folder"] / "raw", out, pinned, params, fetch_parents=False)
+    return prepare(exp["area_id"], exp["folder"] / exp.get("raw", "raw"), out, pinned, params, fetch_parents=False)
 
 
 def frozen_scoring(exp: dict, builder: PlanBuilder) -> dict:

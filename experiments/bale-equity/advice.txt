@@ -1,0 +1,8 @@
+# Equity first: advice chosen because the greedy plan breaks it. Written before any LEG run on it.
+Every district should receive at least one new facility.
+The district with the lowest coverage today should receive at least a third of all new facilities.
+At least half of the new facilities should go to districts with fewer than 130,000 people, which are usually passed over.
+At least half of the new facilities should go to districts that have three or fewer health facilities today.
+The three districts with the highest coverage today should receive no new facility in this round of building.
+The gap between the best covered and the worst covered district should become as small as possible.
+No district should receive more than three times as many new facilities as any other district that receives some.

@@ -1,0 +1,49 @@
+{
+ "advice_file": "experiments/bale-equity/advice.txt",
+ "created_at": "2027-01-01T10:16:45+00:00",
+ "written_by": "Written with Claude while the experiment was designed, not by the project's API call. Checked by the same sandbox and tests.",
+ "items": [
+  {
+   "advice": "Every district should receive at least one new facility.",
+   "measurable": true,
+   "interpretation": "Share of districts with a new facility, divided by the most the budget allows.",
+   "code": "def score(plan):\n    ds = plan['districts']\n    tot = sum(d['new_facilities'] for d in ds)\n    if tot <= 0:\n        return 0.0\n    ok = sum(1 for d in ds if d['new_facilities'] >= 1)\n    return min(1.0, ok / float(min(plan['budget'], len(ds))))\n"
+  },
+  {
+   "advice": "The district with the lowest coverage today should receive at least a third of all new facilities.",
+   "measurable": true,
+   "interpretation": "Its share of the new facilities, divided by one third, at most 1.",
+   "code": "def score(plan):\n    ds = plan['districts']\n    tot = sum(d['new_facilities'] for d in ds)\n    if tot <= 0:\n        return 0.0\n    low = min(ds, key=lambda d: d['coverage_before_pct'])\n    return min(1.0, 3.0 * low['new_facilities'] / tot)\n"
+  },
+  {
+   "advice": "At least half of the new facilities should go to districts with fewer than 130,000 people, which are usually passed over.",
+   "measurable": true,
+   "interpretation": "Share of the new facilities in districts under 130,000 people, divided by one half, at most 1.",
+   "code": "def score(plan):\n    ds = plan['districts']\n    tot = sum(d['new_facilities'] for d in ds)\n    if tot <= 0:\n        return 0.0\n    s = sum(d['new_facilities'] for d in ds if d['population'] < 130000)\n    return min(1.0, 2.0 * s / tot)\n"
+  },
+  {
+   "advice": "At least half of the new facilities should go to districts that have three or fewer health facilities today.",
+   "measurable": true,
+   "interpretation": "Share of the new facilities in districts with at most three existing facilities, divided by one half, at most 1.",
+   "code": "def score(plan):\n    ds = plan['districts']\n    tot = sum(d['new_facilities'] for d in ds)\n    if tot <= 0:\n        return 0.0\n    s = sum(d['new_facilities'] for d in ds if d['existing_facilities'] <= 3)\n    return min(1.0, 2.0 * s / tot)\n"
+  },
+  {
+   "advice": "The three districts with the highest coverage today should receive no new facility in this round of building.",
+   "measurable": true,
+   "interpretation": "Share of those three districts that get nothing.",
+   "code": "def score(plan):\n    ds = plan['districts']\n    tot = sum(d['new_facilities'] for d in ds)\n    if tot <= 0:\n        return 0.0\n    top = sorted(ds, key=lambda d: d['coverage_before_pct'], reverse=True)[:3]\n    return sum(1 for d in top if d['new_facilities'] == 0) / float(len(top))\n"
+  },
+  {
+   "advice": "The gap between the best covered and the worst covered district should become as small as possible.",
+   "measurable": true,
+   "interpretation": "One minus the gap between the highest and lowest coverage after building, as a fraction.",
+   "code": "def score(plan):\n    ds = plan['districts']\n    tot = sum(d['new_facilities'] for d in ds)\n    if tot <= 0:\n        return 0.0\n    c = [d['coverage_after_pct'] for d in ds]\n    return max(0.0, 1.0 - (max(c) - min(c)) / 100.0)\n"
+  },
+  {
+   "advice": "No district should receive more than three times as many new facilities as any other district that receives some.",
+   "measurable": true,
+   "interpretation": "Among districts with new facilities: 1 when largest / smallest is at most 3, else 3 divided by that ratio.",
+   "code": "def score(plan):\n    ds = plan['districts']\n    tot = sum(d['new_facilities'] for d in ds)\n    if tot <= 0:\n        return 0.0\n    n = [d['new_facilities'] for d in ds if d['new_facilities'] > 0]\n    return min(1.0, 3.0 * min(n) / max(n))\n"
+  }
+ ]
+}

@@ -1,0 +1,58 @@
+{
+  "name": "bale-equity",
+  "question": "When the advice conflicts with coverage, does LEG gain more over the baselines than with the first advice file?",
+  "area_id": "eth_ethiopia_16ed9cfc",
+  "inputs": {
+    "boundaries": "2026-12-07T201648Z",
+    "friction": "2026-12-07T201652Z",
+    "osm_facilities": "2026-12-07T202534Z",
+    "public_facilities": "2026-12-07T201650Z",
+    "worldpop_2026": "2026-12-07T201648Z",
+    "parent_0": "2026-12-07T201316Z",
+    "parent_1": "2026-12-07T201316Z-2"
+  },
+  "configs": [
+    {
+      "b": 10,
+      "alpha": 0.0
+    },
+    {
+      "b": 30,
+      "alpha": 0.0
+    }
+  ],
+  "runs": 10,
+  "leg": {
+    "beta": 1.0,
+    "rounds": 10,
+    "feedback": "verbal",
+    "window": 1,
+    "max_moves": 2,
+    "final": "last",
+    "model": "claude-haiku-5-5"
+  },
+  "random_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "ilp_time_limit_s": 300,
+  "not_scored": {},
+  "advice_labels": [
+    "Every district gets one",
+    "Least covered district gets a third",
+    "Half to districts under 130,000 people",
+    "Half to districts with 3 or fewer facilities",
+    "Three best covered districts get none",
+    "Small gap between best and worst district",
+    "Largest share at most 3 times the smallest"
+  ],
+  "raw": "../bale/raw"
+}

@@ -1,0 +1,110 @@
+{
+  "name": "bale",
+  "question": "Does LEG follow the expert advice better than the baselines, and how much coverage does that cost?",
+  "area_id": "eth_ethiopia_16ed9cfc",
+  "inputs": {
+    "boundaries": "2026-12-07T201648Z",
+    "friction": "2026-12-07T201652Z",
+    "osm_facilities": "2026-12-07T202534Z",
+    "public_facilities": "2026-12-07T201650Z",
+    "worldpop_2026": "2026-12-07T201648Z",
+    "parent_0": "2026-12-07T201316Z",
+    "parent_1": "2026-12-07T201316Z-2"
+  },
+  "configs": [
+    {
+      "b": 10,
+      "alpha": 0.0
+    },
+    {
+      "b": 10,
+      "alpha": 0.5
+    },
+    {
+      "b": 30,
+      "alpha": 0.0
+    }
+  ],
+  "runs": 10,
+  "leg": {
+    "beta": 1.0,
+    "rounds": 10,
+    "feedback": "verbal",
+    "window": 1,
+    "max_moves": 2,
+    "final": "last",
+    "model": "claude-haiku-5-5"
+  },
+  "random_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "ilp_time_limit_s": 300,
+  "not_scored": {
+    "12": "It measures districts cut by the drawing. This area is made of whole districts, so every plan would score 1."
+  },
+  "advice_labels": [
+    "Under 50% covered: at least 2 new",
+    "Over 80% covered: at most 1 new",
+    "Least covered district gets the most",
+    "No district above a quarter of the budget",
+    "Spread in proportion to people not reached",
+    "Fewer than 3 existing: at least 1 new",
+    "Raise the worst-off district",
+    "No district ends below 60% covered",
+    "Large districts get twice the small ones",
+    "Two neediest districts get a third",
+    "No facility where coverage rises under 2 points",
+    "Lower priority to districts on the border",
+    "Prefer sites near existing facilities"
+  ],
+  "settings_hash": "4050cf8bbc91a2e82688be3674e0c266db453bd2fe61b314fe793895593c402c",
+  "dry_run": false,
+  "input_totals": {
+    "cells": 13733,
+    "pairs": 749287,
+    "districts": 13,
+    "population": 2471191,
+    "covered_population": 1472977,
+    "existing_facilities": 66
+  },
+  "people_not_covered_today": 998214,
+  "scored_advice": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "sessions": [
+    {
+      "started_at": "2027-01-01T09:16:23+00:00",
+      "git_commit": "fa9297bf4f6128482021fe6f67944aaf2c3e7fdc",
+      "uncommitted_code": false,
+      "python": "3.14.3",
+      "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "numpy": "2.5.4",
+        "scipy": "1.18.1",
+        "highspy": "1.16.0",
+        "rasterio": "1.5.2",
+        "shapely": "2.2.0",
+        "scikit-image": "0.26.0"
+      }
+    }
+  ]
+}
